@@ -76,7 +76,7 @@
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
-      max-width: 150px;
+      max-width: 155px;
     }
     body.dark-mode select.qari-select {
       background: #102438;
@@ -169,7 +169,6 @@
 
     audio { width: 100%; height: 36px; border-radius: 8px; }
 
-    /* Compact Surah Window (Smaller height for large surahs like Al-Baqarah) */
     .mushaf-frame {
       border: 1.5px solid #16a34a;
       border-radius: 16px;
@@ -301,7 +300,6 @@
       color: #64748b;
     }
 
-    /* Translation Below Window with Moving Pointer (▲) */
     .translation-box {
       margin-top: 12px;
       padding: 12px 14px;
@@ -376,10 +374,10 @@
           <select id="qariSelect" class="qari-select" aria-label="Qaarii" onchange="changeQari(this.value)">
             <option value="ar.alafasy" selected>Mishary Alafasy</option>
             <option value="ar.aliabdullahjaber">Ali Jabir (Ali Jaber)</option>
-            <option value="ar.shuraym">Saud Al-Shuraim</option>
+            <option value="ar.sudais">Sudeysi (As-Sudais)</option>
+            <option value="ar.shuraym">Shureimi (Al-Shuraim)</option>
             <option value="ar.abdulbasitmurattal">Abdul Basit (Murattal)</option>
             <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
-            <option value="ar.sudais">Abdur-Rahman As-Sudais</option>
             <option value="ar.minshawi">Mohamed Siddiq Al-Minshawi</option>
           </select>
 
@@ -480,6 +478,38 @@
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+    }
+
+    function pad3(num) {
+      return String(num).padStart(3, "0");
+    }
+
+    function buildAudioUrlForAyah(qariEdition, ayahObj) {
+      const globalNum = ayahObj?.number || 0;
+      const surahNum = ayahObj?.surah?.number || 0;
+      const ayahInSurah = ayahObj?.numberInSurah || 0;
+
+      if (qariEdition === "ar.aliabdullahjaber") {
+        if (surahNum > 0 && ayahInSurah > 0) {
+          return `https://everyayah.com/data/Ali_Jaber_64kbps/${pad3(surahNum)}${pad3(ayahInSurah)}.mp3`;
+        }
+      }
+      if (qariEdition === "ar.sudais" && globalNum > 0) {
+        return `https://cdn.islamic.network/quran/audio/128/ar.sudais/${globalNum}.mp3`;
+      }
+      if (qariEdition === "ar.shuraym" && globalNum > 0) {
+        return `https://cdn.islamic.network/quran/audio/128/ar.shuraym/${globalNum}.mp3`;
+      }
+      if (ayahObj?.audio) {
+        return ayahObj.audio;
+      }
+      if (Array.isArray(ayahObj?.audioSecondary) && ayahObj.audioSecondary[0]) {
+        return ayahObj.audioSecondary[0];
+      }
+      if (globalNum > 0) {
+        return `https://cdn.islamic.network/quran/audio/128/${qariEdition}/${globalNum}.mp3`;
+      }
+      return "";
     }
 
     function applyZoom(val) {
@@ -679,7 +709,7 @@
       return apiTransObj?.text || "";
     }
 
-    function buildSurahGroups(arabicAyahs, transAyahs) {
+    function buildSurahGroups(arabicAyahs, transAyahs, qariEdition) {
       const map = new Map();
       arabicAyahs.forEach((a, idx) => {
         const sNum = a.surah?.number || 0;
@@ -701,7 +731,7 @@
         const entries = g.arabicAyahs.map((a, idx) => ({
           numberInSurah: a.numberInSurah,
           surahName: g.surahName,
-          audio: a.audio || a.audioSecondary?.[0] || "",
+          audio: buildAudioUrlForAyah(qariEdition, a),
           arabicText: a.text || "",
           transText: resolveTranslationText(a, g.transAyahs[idx])
         }));
@@ -790,8 +820,7 @@
       updateTranslationPanel(eIdx);
 
       if (item.audio) {
-        const qariTaggedUrl = `${item.audio}${item.audio.includes("?") ? "&" : "?"}qari=${encodeURIComponent(activeQari)}`;
-        audioEl.src = qariTaggedUrl;
+        audioEl.src = item.audio;
         audioEl.load();
       }
 
@@ -842,22 +871,19 @@
       }
     });
 
-    async function fetchAudioEditionWithFallback(qariEdition) {
-      const candidates = [qariEdition];
-      if (qariEdition !== "ar.alafasy") {
-        candidates.push("ar.alafasy");
-      }
-      for (const ed of candidates) {
+    async function fetchArabicJuzWithAudio(qariEdition) {
+      const editionsToTry = [qariEdition, "ar.alafasy"];
+      for (const ed of editionsToTry) {
         try {
           const res = await fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`);
           const json = await res.json();
           const list = json?.data?.ayahs || [];
-          if (list.length > 0 && list.some(a => a.audio || a.audioSecondary?.[0])) {
-            return { ayahs: list, usedEdition: ed };
+          if (list.length > 0) {
+            return list;
           }
         } catch (e) {}
       }
-      return { ayahs: [], usedEdition: qariEdition };
+      return [];
     }
 
     async function fetchTranslationEdition(langCode) {
@@ -885,12 +911,11 @@
       const shouldResume = preservePosition && !audioEl.paused;
 
       try {
-        const [audioPack, trAyahs] = await Promise.all([
-          fetchAudioEditionWithFallback(qariEdition),
+        const [arAyahs, trAyahs] = await Promise.all([
+          fetchArabicJuzWithAudio(qariEdition),
           fetchTranslationEdition(UI_LANG)
         ]);
-        const arAyahs = audioPack.ayahs || [];
-        surahGroups = buildSurahGroups(arAyahs, trAyahs);
+        surahGroups = buildSurahGroups(arAyahs, trAyahs, qariEdition);
 
         if (surahGroups.length > 0) {
           activeSurahGroupIdx = Math.min(keepGroupIdx, surahGroups.length - 1);
