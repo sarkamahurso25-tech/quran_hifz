@@ -52,14 +52,14 @@
       -webkit-backdrop-filter: blur(18px);
       border: 1.5px solid rgba(255, 255, 255, 0.32);
       border-radius: 22px;
-      padding: 18px 20px;
+      padding: 16px 20px 14px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       color: #ffffff;
       text-align: center;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .cover-top-strip {
@@ -70,16 +70,16 @@
     }
 
     .cover-icon-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
       background: linear-gradient(135deg, #16a34a 0%, #0284c7 55%, #ea580c 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.45);
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 800;
       color: #ffffff;
       flex-shrink: 0;
@@ -158,53 +158,53 @@
     }
 
     .cover-bismillah {
-      font-size: clamp(1.2rem, 2.5vw, 1.85rem);
+      font-size: clamp(1.15rem, 2.4vw, 1.75rem);
       font-weight: 800;
       color: #fde68a;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-      line-height: 1.35;
+      line-height: 1.3;
     }
     .cover-title {
-      font-size: clamp(1.15rem, 2.3vw, 1.7rem);
+      font-size: clamp(1.1rem, 2.2vw, 1.65rem);
       font-weight: 900;
       color: #ffffff;
       line-height: 1.2;
     }
     .cover-subtitle {
-      font-size: clamp(0.78rem, 1.25vw, 0.94rem);
+      font-size: clamp(0.76rem, 1.2vw, 0.9rem);
       color: rgba(248, 250, 252, 0.92);
       max-width: 620px;
       margin: 0 auto;
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .cover-highlights {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 7px;
     }
     @media (max-width: 620px) {
-      .cover-glass-card { padding: 14px 14px; border-radius: 18px; gap: 8px; }
-      .cover-highlights { grid-template-columns: 1fr; gap: 6px; }
+      .cover-glass-card { padding: 12px 13px 10px; border-radius: 18px; gap: 6px; }
+      .cover-highlights { grid-template-columns: 1fr; gap: 5px; }
       .cover-chip.hide-xs { display: none; }
     }
     .cover-mini-box {
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 11px;
-      padding: 7px 9px;
+      border-radius: 10px;
+      padding: 6px 9px;
       text-align: start;
     }
     .cover-mini-box strong {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       margin-bottom: 1px;
     }
     .cover-mini-box span {
       display: block;
-      font-size: 0.67rem;
+      font-size: 0.65rem;
       color: rgba(241, 245, 249, 0.88);
-      line-height: 1.28;
+      line-height: 1.25;
     }
 
     .cover-progress-wrap {
@@ -229,7 +229,7 @@
       gap: 8px;
     }
     .cover-auto-msg {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: #e2e8f0;
       text-align: start;
@@ -237,14 +237,24 @@
     .cover-enter-btn {
       border: none;
       border-radius: 9px;
-      padding: 7px 13px;
-      font-size: 0.76rem;
+      padding: 6px 12px;
+      font-size: 0.74rem;
       font-weight: 800;
       cursor: pointer;
       background: linear-gradient(135deg, #16a34a 0%, #ea580c 100%);
       color: #ffffff;
       box-shadow: 0 5px 14px rgba(0, 0, 0, 0.3);
       flex-shrink: 0;
+    }
+
+    .cover-credit-footer {
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #fde68a;
+      text-align: center;
     }
 
     /* Main System Layout */
@@ -453,6 +463,8 @@
         <span id="coverCountdownText" class="cover-auto-msg"></span>
         <button id="coverEnterBtn" class="cover-enter-btn" type="button" onclick="enterMainSystemNow()"></button>
       </div>
+
+      <div class="cover-credit-footer">Prepared by Eng. Abdi H.</div>
     </div>
   </div>
 
