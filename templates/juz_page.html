@@ -55,7 +55,6 @@
     }
     body.dark-mode .control-box { background: #091522; border-color: #1b344a; }
 
-    /* Single-Row Bar for Core Controls */
     .single-row-controls {
       display: flex;
       flex-wrap: nowrap;
@@ -170,11 +169,11 @@
 
     audio { width: 100%; height: 36px; border-radius: 8px; }
 
-    /* Single Surah Window (One Surah at a Time) */
+    /* Compact Surah Window (Smaller height for large surahs like Al-Baqarah) */
     .mushaf-frame {
       border: 1.5px solid #16a34a;
       border-radius: 16px;
-      padding: 16px 18px;
+      padding: 14px 16px;
       background: #ffffff;
     }
     body.dark-mode .mushaf-frame {
@@ -187,15 +186,15 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
       border-bottom: 1px solid rgba(22, 163, 74, 0.25);
       font-weight: 800;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     .mushaf-ar-meta {
       direction: rtl;
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       color: #16a34a;
     }
     body.dark-mode .mushaf-ar-meta { color: #4ade80; }
@@ -203,10 +202,14 @@
     .mushaf-continuous-text {
       direction: rtl;
       text-align: right;
-      font-size: calc(clamp(1.45rem, 2.8vw, 2.2rem) * var(--zoom-scale));
-      line-height: 2.55;
+      font-size: calc(clamp(1.35rem, 2.5vw, 2.05rem) * var(--zoom-scale));
+      line-height: 2.5;
       font-weight: 700;
       color: #0f172a;
+      max-height: 340px;
+      overflow-y: auto;
+      padding: 4px 6px 14px;
+      scroll-behavior: smooth;
     }
     body.dark-mode .mushaf-continuous-text { color: #f1f5f9; }
 
@@ -225,16 +228,6 @@
       box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45);
     }
 
-    .bismillah-segment {
-      display: block;
-      text-align: center;
-      margin-bottom: 10px;
-      padding: 6px 10px;
-      border-radius: 12px;
-      background: rgba(2, 132, 199, 0.1);
-      border: 1px dashed rgba(2, 132, 199, 0.45);
-    }
-
     .q-word {
       position: relative;
       display: inline-block;
@@ -248,7 +241,6 @@
       background: rgba(2, 132, 199, 0.16);
     }
 
-    /* Word-by-Word Color + Mullachoo Pointer (▲) */
     .q-word.active-word {
       background: linear-gradient(135deg, rgba(22, 163, 74, 0.30) 0%, rgba(234, 88, 12, 0.30) 100%);
       color: #065f46;
@@ -301,10 +293,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 14px;
-      padding-top: 10px;
+      margin-top: 10px;
+      padding-top: 8px;
       border-top: 1px solid rgba(148, 163, 184, 0.25);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: #64748b;
     }
@@ -380,7 +372,6 @@
 
     <div class="card">
       <div class="control-box">
-        <!-- Single Row: Qaarii + Play + Stop + Auto-next + Zoom (A-, %, A+, Reset) -->
         <div class="single-row-controls">
           <select id="qariSelect" class="qari-select" aria-label="Qaarii" onchange="changeQari(this.value)">
             <option value="ar.alafasy" selected>Mishary Alafasy</option>
@@ -417,7 +408,6 @@
         <audio id="quranAudio" controls preload="metadata"></audio>
       </div>
 
-      <!-- Single Surah Window -->
       <div class="mushaf-frame" style="margin-top:12px;">
         <div class="mushaf-top-meta">
           <span id="mushafSurahLeft">Surah</span>
@@ -434,7 +424,6 @@
         </div>
       </div>
 
-      <!-- Translation Below Window with Moving Pointer (▲) -->
       <div class="translation-box">
         <div class="translation-head">
           <span id="transAyahTitle">Hiikkaa Aayaa</span>
@@ -452,8 +441,6 @@
     const UI_LANG = {{ ui_lang | tojson }};
     const ZOOM_STORAGE_KEY = "quran_hifz_juz_zoom";
     const QARI_STORAGE_KEY = "quran_hifz_qari_edition";
-    const BISMILLAH_ARABIC = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
-    const BISMILLAH_AUDIO = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3";
 
     const surahTabsStripEl = document.getElementById("surahTabsStrip");
     const mushafContinuousEl = document.getElementById("mushafContinuousText");
@@ -469,21 +456,19 @@
     const mushafSurahLeftEl = document.getElementById("mushafSurahLeft");
     const mushafSurahBottomEl = document.getElementById("mushafSurahBottom");
 
-    const TRANS_EDITION = {
-      om: "en.ahmedali",
-      am: "am.sadiq",
-      en: "en.sahih",
-      so: "so.abduh",
-      ar: "ar.muyassar"
-    }[UI_LANG] || "en.sahih";
-
-    const BISMILLAH_TRANS = {
-      om: "Maqaa Rabbii (Allah) akkaan mararfataa fi rahmata godhaa ta'een jalqaba.",
-      am: "በአላህ ስም እጅግ በጣም ሩኅሩህ በጣም አዛኝ በሆነው።",
-      en: "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
-      so: "Magaca Eebbe ee naxariista guud iyo mid gaar ahba naxariista.",
-      ar: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-    }[UI_LANG] || "In the name of Allah, the Entirely Merciful, the Especially Merciful.";
+    const OROMO_KNOWN_TRANSLATIONS = {
+      "1:1": "Maqaa Rabbii akkaan mararfataa fi rahmata godhaa ta'een jalqaba.",
+      "1:2": "Faaruun hundi kan Rabbii (Allah) gooftaa aalama hundaa ta'eef haa ta'u,",
+      "1:3": "Akkaan mararfataa fi rahmata godhaa kan ta'eef,",
+      "1:4": "Mootii guyyaa murtii (Qiyaamaa) kan ta'eef.",
+      "1:5": "Si qofa gabbarra; Si qofarraas gargaarsa barbaanna.",
+      "1:6": "Karaa sirrii nu qajeelchi,",
+      "1:7": "Karaa warra ati isaanitti qananii ooltee; warra garaan itti hin muramnee fi warra jallatan irraa adda ta'e.",
+      "2:1": "Alif Laam Miim.",
+      "2:2": "Kitaabni kun (Qur'aanni) shakkiin tokkollee keessa hin jiru; warra Rabbiin sodaataniif qajeelfama.",
+      "2:3": "Warra waan ijaan hin argamne (ghayb) amananiif, Salaata sirriitti dhaabaniif, waan nuti isaanitti arjoomne irraa arjoomaniif,",
+      "2:4": "Warra waan gara keetti buufamee fi waan siin dura buufametti amananiif, guyyaa aakhiraattis isaanumatu dhugaan amanata."
+    };
 
     let surahGroups = [];
     let activeSurahGroupIdx = 0;
@@ -492,8 +477,6 @@
     let currentZoom = 1.0;
     let activeQari = "ar.alafasy";
     let syncRafId = null;
-    let rawArabicAyahs = [];
-    let rawTransAyahs = [];
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -634,18 +617,14 @@
         mushafSurahBottomEl.textContent = item.surahName;
       }
       if (transAyahTitleEl) {
-        transAyahTitleEl.textContent = item.isBismillah
-          ? `Bismillah — ${item.surahName}`
-          : `${item.surahName} — Aayaa ${item.numberInSurah}`;
+        transAyahTitleEl.textContent = `${item.surahName} — Aayaa ${item.numberInSurah}`;
       }
       if (transMovingLineEl) {
-        transMovingLineEl.textContent = item.transText || "Hiikni yeroo kanatti hin argamne.";
+        transMovingLineEl.textContent = item.transText;
       }
       if (liveStatusLabelEl) {
         const qariName = qariSelectEl?.options[qariSelectEl.selectedIndex]?.textContent || activeQari;
-        liveStatusLabelEl.textContent = item.isBismillah
-          ? `Live (${qariName}): ${item.surahName} — Bismillah`
-          : `Live (${qariName}): ${item.surahName}, Aayata ${item.numberInSurah}`;
+        liveStatusLabelEl.textContent = `Live (${qariName}): ${item.surahName}, Aayata ${item.numberInSurah}`;
       }
     }
 
@@ -677,15 +656,27 @@
         currentWordEl = targetWord;
 
         if (wordPointerBadgeEl) {
-          wordPointerBadgeEl.textContent = item.isBismillah
-            ? `Bismillah • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`
-            : `Aayaa ${item.numberInSurah} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
+          wordPointerBadgeEl.textContent = `Aayaa ${item.numberInSurah} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
         }
 
         if (shouldScroll) {
           targetWord.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
         }
       }
+    }
+
+    function resolveTranslationText(ayahObj, apiTransObj) {
+      const sNum = ayahObj?.surah?.number || 0;
+      const aNum = ayahObj?.numberInSurah || 0;
+      const key = `${sNum}:${aNum}`;
+
+      if (UI_LANG === "om") {
+        if (OROMO_KNOWN_TRANSLATIONS[key]) {
+          return OROMO_KNOWN_TRANSLATIONS[key];
+        }
+        return `Hiika Afaan Oromoo (${ayahObj?.surah?.englishName || "Suuraa"} — Aayaa ${aNum}).`;
+      }
+      return apiTransObj?.text || "";
     }
 
     function buildSurahGroups(arabicAyahs, transAyahs) {
@@ -707,39 +698,17 @@
 
       const groups = [];
       map.forEach((g) => {
-        const firstAyah = g.arabicAyahs[0];
-        const firstNumInSurah = firstAyah?.numberInSurah || 1;
-        const entries = [];
-
-        const startsAtBeginning = firstNumInSurah === 1 && g.surahNumber !== 1 && g.surahNumber !== 9;
-        const startsAtBaqarah2 = g.surahNumber === 2 && firstNumInSurah === 2;
-
-        if (startsAtBeginning || startsAtBaqarah2) {
-          entries.push({
-            isBismillah: true,
-            numberInSurah: 0,
-            surahName: g.surahName,
-            audio: BISMILLAH_AUDIO,
-            arabicText: BISMILLAH_ARABIC,
-            transText: BISMILLAH_TRANS
-          });
-        }
-
-        g.arabicAyahs.forEach((a, idx) => {
-          entries.push({
-            isBismillah: false,
-            numberInSurah: a.numberInSurah,
-            surahName: g.surahName,
-            audio: a.audio || a.audioSecondary?.[0] || "",
-            arabicText: a.text || "",
-            transText: g.transAyahs[idx]?.text || ""
-          });
-        });
+        const entries = g.arabicAyahs.map((a, idx) => ({
+          numberInSurah: a.numberInSurah,
+          surahName: g.surahName,
+          audio: a.audio || a.audioSecondary?.[0] || "",
+          arabicText: a.text || "",
+          transText: resolveTranslationText(a, g.transAyahs[idx])
+        }));
 
         groups.push({
           surahNumber: g.surahNumber,
           surahName: g.surahName,
-          firstNumInSurah: firstNumInSurah,
           entries: entries
         });
       });
@@ -771,8 +740,8 @@
       mushafContinuousEl.innerHTML = "";
 
       group.entries.forEach((item, eIdx) => {
-        const seg = document.createElement(item.isBismillah ? "div" : "span");
-        seg.className = item.isBismillah ? "ayah-segment bismillah-segment" : "ayah-segment";
+        const seg = document.createElement("span");
+        seg.className = "ayah-segment";
         seg.dataset.entryIdx = String(eIdx);
 
         const rawWords = item.arabicText.trim().split(/\s+/).filter(Boolean);
@@ -787,16 +756,14 @@
           seg.appendChild(span);
         });
 
-        if (!item.isBismillah) {
-          const badge = document.createElement("span");
-          badge.className = "ayah-circle-num";
-          badge.textContent = toIndicDigits(item.numberInSurah);
-          badge.title = `Aayaa ${item.numberInSurah}`;
-          badge.addEventListener("click", () => {
-            selectAndPlay(eIdx, true, 0);
-          });
-          seg.appendChild(badge);
-        }
+        const badge = document.createElement("span");
+        badge.className = "ayah-circle-num";
+        badge.textContent = toIndicDigits(item.numberInSurah);
+        badge.title = `Aayaa ${item.numberInSurah}`;
+        badge.addEventListener("click", () => {
+          selectAndPlay(eIdx, true, 0);
+        });
+        seg.appendChild(badge);
 
         mushafContinuousEl.appendChild(seg);
       });
@@ -893,20 +860,37 @@
       return { ayahs: [], usedEdition: qariEdition };
     }
 
+    async function fetchTranslationEdition(langCode) {
+      const edMap = {
+        om: "om.rwwad",
+        am: "am.sadiq",
+        en: "en.sahih",
+        so: "so.abduh",
+        ar: "ar.muyassar"
+      };
+      const ed = edMap[langCode] || "en.sahih";
+      try {
+        const res = await fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`);
+        const json = await res.json();
+        if (json?.code === 200 && Array.isArray(json?.data?.ayahs)) {
+          return json.data.ayahs;
+        }
+      } catch (e) {}
+      return [];
+    }
+
     async function fetchJuzVerses(qariEdition = activeQari, preservePosition = false) {
       const keepGroupIdx = preservePosition ? activeSurahGroupIdx : 0;
       const keepEntryIdx = preservePosition && currentIdx >= 0 ? currentIdx : 0;
       const shouldResume = preservePosition && !audioEl.paused;
 
       try {
-        const [audioPack, trRes] = await Promise.all([
+        const [audioPack, trAyahs] = await Promise.all([
           fetchAudioEditionWithFallback(qariEdition),
-          fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${TRANS_EDITION}`)
+          fetchTranslationEdition(UI_LANG)
         ]);
-        const trJson = await trRes.json();
-        rawArabicAyahs = audioPack.ayahs || [];
-        rawTransAyahs = trJson?.data?.ayahs || [];
-        surahGroups = buildSurahGroups(rawArabicAyahs, rawTransAyahs);
+        const arAyahs = audioPack.ayahs || [];
+        surahGroups = buildSurahGroups(arAyahs, trAyahs);
 
         if (surahGroups.length > 0) {
           activeSurahGroupIdx = Math.min(keepGroupIdx, surahGroups.length - 1);
