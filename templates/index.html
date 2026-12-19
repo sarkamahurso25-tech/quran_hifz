@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#16a34a" />
   <title>{{ t.app_title }}</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23grad)'/%3E%3Crect x='12' y='12' width='104' height='104' rx='22' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='2.5'/%3E%3Ctext x='64' y='80' text-anchor='middle' font-size='54' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 14px; transition: background 0.2s ease, color 0.2s ease; }
@@ -52,6 +55,22 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .cover-icon-badge {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #16a34a 0%, #0284c7 55%, #ea580c 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #ffffff;
     }
 
     .cover-pill-row {
@@ -168,6 +187,22 @@
     body.dark-mode .top-bar-card, body.dark-mode .section-card { background: #1e293b; border-color: #334155; }
 
     .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand-row { display: flex; align-items: center; gap: 11px; }
+    .app-icon-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #16a34a 0%, #0284c7 55%, #ea580c 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
     .brand-title { font-size: 1.25rem; font-weight: 800; color: #2f5d3a; }
     body.dark-mode .brand-title { color: #6ee7b7; }
     .brand-sub { font-size: 0.82rem; color: #475569; margin-top: 2px; }
@@ -178,10 +213,32 @@
     .btn-green { background: #16a34a; color: #ffffff; }
     .btn-blue  { background: #0284c7; color: #ffffff; }
     .btn-orange{ background: #ea580c; color: #ffffff; }
+    .btn-install { background: linear-gradient(135deg, #0284c7 0%, #16a34a 100%); color: #ffffff; }
     .btn-slate { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
     body.dark-mode .btn-slate { background: #334155; color: #f8fafc; border-color: #475569; }
     select.lang-select { background: #eef2f6; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
     body.dark-mode select.lang-select { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+
+    .install-tip-bar {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(2, 132, 199, 0.12);
+      border: 1px solid rgba(2, 132, 199, 0.35);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0369a1;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    body.dark-mode .install-tip-bar {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+    .install-tip-bar.open { display: flex; flex-wrap: wrap; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
     .stat-box { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; }
@@ -209,6 +266,8 @@
   <!-- Auto-Entering Glassmorphism Cover -->
   <div id="systemCover" class="cover-overlay" role="dialog" aria-label="{{ t.app_title }}">
     <div class="cover-glass-card">
+      <div class="cover-icon-badge" aria-hidden="true">ق</div>
+
       <div class="cover-pill-row">
         <span class="cover-chip chip-green">● {{ t.app_title }}</span>
         <span class="cover-chip chip-blue">30 Juz • 114 Surah</span>
@@ -251,12 +310,16 @@
   <div class="container">
     <div class="top-bar-card">
       <div class="top-bar">
-        <div>
-          <div class="brand-title">{{ t.app_title }}</div>
-          <div class="brand-sub">{{ t.juz }} 1 – 30 • {{ t.surahs_word }} 1 – 114</div>
+        <div class="brand-row">
+          <div class="app-icon-mark" aria-hidden="true">ق</div>
+          <div>
+            <div class="brand-title">{{ t.app_title }}</div>
+            <div class="brand-sub">{{ t.juz }} 1 – 30 • {{ t.surahs_word }} 1 – 114</div>
+          </div>
         </div>
 
         <div class="controls">
+          <a id="installAppLink" href="#install-app" class="btn btn-install" onclick="handleInstallClick(event)">⬇ Install App</a>
           <button class="btn btn-orange" type="button" onclick="replayCover()">✦ Cover</button>
 
           <form method="POST" action="{{ url_for('toggle_theme') }}">
@@ -278,6 +341,11 @@
             </select>
           </form>
         </div>
+      </div>
+
+      <div id="installTipBar" class="install-tip-bar">
+        <span id="installTipText">Browser keessatti menu (⋮) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.</span>
+        <button class="btn btn-slate" type="button" onclick="toggleInstallTip(false)">✕</button>
       </div>
 
       <div class="stats-grid">
@@ -317,11 +385,15 @@
     const coverEl = document.getElementById("systemCover");
     const progressBarEl = document.getElementById("coverProgressBar");
     const countdownTextEl = document.getElementById("coverCountdownText");
+    const installTipBarEl = document.getElementById("installTipBar");
+    const installTipTextEl = document.getElementById("installTipText");
+    const installAppLinkEl = document.getElementById("installAppLink");
 
     const AUTO_ENTER_DURATION_MS = 2400;
     let coverTimerId = null;
     let progressIntervalId = null;
     let enteredMain = false;
+    let deferredInstallPrompt = null;
 
     function clearCoverTimers() {
       if (coverTimerId) clearTimeout(coverTimerId);
@@ -369,6 +441,48 @@
     function replayCover() {
       startAutoEnterCover();
     }
+
+    function toggleInstallTip(show, customMsg) {
+      if (!installTipBarEl) return;
+      if (customMsg && installTipTextEl) {
+        installTipTextEl.textContent = customMsg;
+      }
+      if (show) {
+        installTipBarEl.classList.add("open");
+      } else {
+        installTipBarEl.classList.remove("open");
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      if (installAppLinkEl) {
+        installAppLinkEl.textContent = "⬇ Install App";
+      }
+    });
+
+    async function handleInstallClick(event) {
+      event.preventDefault();
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          toggleInstallTip(true, "App-ichi milkaa'inaan install ta'aa jira!");
+        }
+        return;
+      }
+      toggleInstallTip(
+        true,
+        'Browser keessatti menu (⋮ ykn share) cuqaasuun "Install app" ykn "Add to Home screen" filadhu. (HTTPS/Render irratti prompt ofiin ni ka\'a.)'
+      );
+    }
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      toggleInstallTip(true, "Quran Hifz app-ichi gara meeshaa keessanii dabaltaniittu!");
+    });
 
     window.addEventListener("DOMContentLoaded", () => {
       startAutoEnterCover();

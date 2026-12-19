@@ -646,6 +646,36 @@ def api_surah_ayahs(surah_num):
         "ayahs": fallback_ayahs,
     })
 
+
+
+@app.route("/manifest.json")
+def manifest():
+    data = {
+        "name": "Quran Hifz & Muraja'ah",
+        "short_name": "Quran Hifz",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#16a34a",
+        "icons": [
+            {
+                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23g)'/%3E%3Crect x='18' y='18' width='156' height='156' rx='32' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='3'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-size='76' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E",
+                "sizes": "192x192",
+                "type": "image/svg+xml",
+                "purpose": "any maskable"
+            },
+            {
+                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='46' y='46' width='420' height='420' rx='84' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='8'/%3E%3Ctext x='256' y='315' text-anchor='middle' font-size='205' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E",
+                "sizes": "512x512",
+                "type": "image/svg+xml",
+                "purpose": "any maskable"
+            }
+        ]
+    }
+    return jsonify(data)
+
+
 if __name__ == "__main__":
     init_db()
     app.run(host="0.0.0.0", port=5000, debug=True)
