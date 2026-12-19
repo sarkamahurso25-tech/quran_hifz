@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23grad)'/%3E%3Crect x='12' y='12' width='104' height='104' rx='22' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='2.5'/%3E%3Ctext x='64' y='80' text-anchor='middle' font-size='54' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 14px; transition: background 0.2s ease, color 0.2s ease; }
+    body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 12px; transition: background 0.2s ease, color 0.2s ease; }
     body.dark-mode { background: #0f172a; color: #e2e8f0; }
 
     /* Fixed Single-Screen Glassmorphism Cover (No Vertical Scroll) */
@@ -100,7 +100,6 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       white-space: nowrap;
     }
-    .chip-green { background: rgba(22, 163, 74, 0.38); color: #dcfce7; }
     .chip-blue  { background: rgba(2, 132, 199, 0.38); color: #e0f2fe; }
     .chip-orange{ background: rgba(234, 88, 12, 0.42); color: #ffedd5; }
 
@@ -249,56 +248,98 @@
     }
 
     /* Main System Layout */
-    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .top-bar-card, .section-card { background: #f8fafc; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); border: 1px solid #cbd5e1; }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .top-bar-card, .section-card { background: #f8fafc; border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); border: 1px solid #cbd5e1; }
     body.dark-mode .top-bar-card, body.dark-mode .section-card { background: #1e293b; border-color: #334155; }
 
-    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .brand-row { display: flex; align-items: center; gap: 11px; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
     .app-icon-mark {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       background: linear-gradient(135deg, #16a34a 0%, #0284c7 55%, #ea580c 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.45);
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 800;
       color: #ffffff;
       flex-shrink: 0;
     }
-    .brand-title { font-size: 1.25rem; font-weight: 800; color: #2f5d3a; }
+    .brand-title { font-size: 1.15rem; font-weight: 800; color: #2f5d3a; }
     body.dark-mode .brand-title { color: #6ee7b7; }
-    .brand-sub { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+    .brand-sub { font-size: 0.76rem; color: #475569; margin-top: 1px; }
     body.dark-mode .brand-sub { color: #cbd5e1; }
 
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .btn { border: none; border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    /* Single Compact Row for All Mini Controls */
+    .controls {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .controls::-webkit-scrollbar { display: none; }
+
+    .btn-mini {
+      border: none;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
     .btn-green { background: #16a34a; color: #ffffff; }
     .btn-blue  { background: #0284c7; color: #ffffff; }
     .btn-orange{ background: #ea580c; color: #ffffff; }
     .btn-install { background: linear-gradient(135deg, #0284c7 0%, #16a34a 100%); color: #ffffff; }
     .btn-slate { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
     body.dark-mode .btn-slate { background: #334155; color: #f8fafc; border-color: #475569; }
-    select.lang-select { background: #eef2f6; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-    body.dark-mode select.lang-select { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+
+    .lang-mini-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    select.lang-select-mini {
+      background: #eef2f6;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 4px 5px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+      max-width: 96px;
+    }
+    body.dark-mode select.lang-select-mini { background: #0f172a; color: #e2e8f0; border-color: #475569; }
 
     .install-tip-bar {
       display: none;
-      margin-top: 10px;
-      padding: 9px 12px;
+      margin-top: 8px;
+      padding: 8px 11px;
       border-radius: 10px;
       background: rgba(2, 132, 199, 0.12);
       border: 1px solid rgba(2, 132, 199, 0.35);
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: #0369a1;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     body.dark-mode .install-tip-bar {
       background: rgba(56, 189, 248, 0.14);
@@ -307,24 +348,54 @@
     }
     .install-tip-bar.open { display: flex; flex-wrap: wrap; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
-    .stat-box { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; }
-    body.dark-mode .stat-box { background: #0f172a; border-color: #334155; }
-    .stat-label { font-size: 0.72rem; font-weight: 700; color: #475569; }
-    body.dark-mode .stat-label { color: #94a3b8; }
-    .stat-val { font-size: 1.25rem; font-weight: 900; margin-top: 3px; color: #1e293b; }
-    body.dark-mode .stat-val { color: #f8fafc; }
+    /* Single Row of 3 Compact Mini Cards: Haffazame, Jalqabame, Muraja'ah */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .stat-card-mini {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 8px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    body.dark-mode .stat-card-mini { background: #0f172a; border-color: #334155; }
+    .stat-label-mini {
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.dark-mode .stat-label-mini { color: #94a3b8; }
+    .stat-val-mini {
+      font-size: 0.98rem;
+      font-weight: 900;
+      line-height: 1.15;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.dark-mode .stat-val-mini { color: #f8fafc; }
 
-    .section-heading { font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: #1e293b; }
+    .section-heading { font-size: 0.98rem; font-weight: 800; margin-bottom: 8px; color: #1e293b; }
     body.dark-mode .section-heading { color: #f8fafc; }
 
-    .juz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-    .juz-card { text-decoration: none; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 5px; transition: transform 0.15s ease, border-color 0.15s ease; }
+    .juz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; }
+    .juz-card { text-decoration: none; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; transition: transform 0.15s ease, border-color 0.15s ease; }
     body.dark-mode .juz-card { background: #0f172a; border-color: #334155; }
     .juz-card:hover { transform: translateY(-2px); border-color: #0284c7; }
-    .juz-num-title { font-size: 0.98rem; font-weight: 800; color: #16a34a; }
+    .juz-num-title { font-size: 0.94rem; font-weight: 800; color: #16a34a; }
     body.dark-mode .juz-num-title { color: #4ade80; }
-    .juz-sub { font-size: 0.74rem; color: #475569; font-weight: 600; }
+    .juz-sub { font-size: 0.72rem; color: #475569; font-weight: 600; }
     body.dark-mode .juz-sub { color: #cbd5e1; }
   </style>
 </head>
@@ -397,20 +468,20 @@
         </div>
 
         <div class="controls">
-          <a id="installAppLink" href="#install-app" class="btn btn-install" onclick="handleInstallClick(event)">⬇ Install App</a>
-          <button class="btn btn-orange" type="button" onclick="replayCover()">✦ Cover</button>
+          <a id="installAppLink" href="#install-app" class="btn-mini btn-install" onclick="handleInstallClick(event)">⬇ Install</a>
+          <button class="btn-mini btn-orange" type="button" onclick="replayCover()">✦ Cover</button>
 
-          <form method="POST" action="{{ url_for('toggle_theme') }}">
+          <form method="POST" action="{{ url_for('toggle_theme') }}" style="display:inline-flex;flex-shrink:0;">
             <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
-            <button class="btn btn-slate" type="submit">
+            <button class="btn-mini btn-slate" type="submit">
               {% if theme == 'dark' %}{{ t.theme_light }}{% else %}{{ t.theme_dark }}{% endif %}
             </button>
           </form>
 
-          <form id="mainLangForm" method="POST" action="{{ url_for('set_lang') }}" style="display:flex;align-items:center;gap:5px;">
+          <form id="mainLangForm" method="POST" action="{{ url_for('set_lang') }}" class="lang-mini-group">
             <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
-            <button class="btn btn-blue" type="submit">{{ t.lang_label }}</button>
-            <select id="mainLangSelect" class="lang-select" name="lang_code" onchange="this.form.submit()">
+            <button class="btn-mini btn-blue" type="submit">{{ t.lang_label }}</button>
+            <select id="mainLangSelect" class="lang-select-mini" name="lang_code" onchange="this.form.submit()">
               <option value="om" {% if ui_lang == 'om' %}selected{% endif %}>Afaan Oromoo</option>
               <option value="am" {% if ui_lang == 'am' %}selected{% endif %}>አማርኛ</option>
               <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>English</option>
@@ -423,25 +494,21 @@
 
       <div id="installTipBar" class="install-tip-bar">
         <span id="installTipText">Browser keessatti menu (⋮) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.</span>
-        <button class="btn btn-slate" type="button" onclick="toggleInstallTip(false)">✕</button>
+        <button class="btn-mini btn-slate" type="button" onclick="toggleInstallTip(false)">✕</button>
       </div>
 
       <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">{{ t.status_done }}</div>
-          <div class="stat-val" style="color:#16a34a;">{{ done_count }} / 114</div>
+        <div class="stat-card-mini">
+          <div class="stat-label-mini">{{ t.status_done }}</div>
+          <div class="stat-val-mini" style="color:#16a34a;">{{ done_count }} / 114</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">{{ t.status_started }}</div>
-          <div class="stat-val" style="color:#ea580c;">{{ started_count }}</div>
+        <div class="stat-card-mini">
+          <div class="stat-label-mini">{{ t.status_started }}</div>
+          <div class="stat-val-mini" style="color:#ea580c;">{{ started_count }}</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">{{ t.murajaah }}</div>
-          <div class="stat-val" style="color:#0284c7;">{{ total_murajaah }}x</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">{{ t.juz }}</div>
-          <div class="stat-val">30 Juz</div>
+        <div class="stat-card-mini">
+          <div class="stat-label-mini">{{ t.murajaah }}</div>
+          <div class="stat-val-mini" style="color:#0284c7;">{{ total_murajaah }}x</div>
         </div>
       </div>
     </div>
@@ -701,7 +768,7 @@
       event.preventDefault();
       deferredInstallPrompt = event;
       if (installAppLinkEl) {
-        installAppLinkEl.textContent = "⬇ Install App";
+        installAppLinkEl.textContent = "⬇ Install";
       }
     });
 
