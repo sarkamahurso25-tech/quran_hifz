@@ -471,17 +471,17 @@
           <a id="installAppLink" href="#install-app" class="btn-mini btn-install" onclick="handleInstallClick(event)">⬇ Install</a>
           <button class="btn-mini btn-orange" type="button" onclick="replayCover()">✦ Cover</button>
 
-          <form method="POST" action="{{ url_for('toggle_theme') }}" style="display:inline-flex;flex-shrink:0;">
+          <form method="POST" action="{{ url_for('toggle_theme') }}" onsubmit="markSkipCoverOnce()" style="display:inline-flex;flex-shrink:0;">
             <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
             <button class="btn-mini btn-slate" type="submit">
               {% if theme == 'dark' %}{{ t.theme_light }}{% else %}{{ t.theme_dark }}{% endif %}
             </button>
           </form>
 
-          <form id="mainLangForm" method="POST" action="{{ url_for('set_lang') }}" class="lang-mini-group">
+          <form id="mainLangForm" method="POST" action="{{ url_for('set_lang') }}" onsubmit="markSkipCoverOnce()" class="lang-mini-group">
             <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
             <button class="btn-mini btn-blue" type="submit">{{ t.lang_label }}</button>
-            <select id="mainLangSelect" class="lang-select-mini" name="lang_code" onchange="this.form.submit()">
+            <select id="mainLangSelect" class="lang-select-mini" name="lang_code" onchange="markSkipCoverOnce(); this.form.submit()">
               <option value="om" {% if ui_lang == 'om' %}selected{% endif %}>Afaan Oromoo</option>
               <option value="am" {% if ui_lang == 'am' %}selected{% endif %}>አማርኛ</option>
               <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>English</option>
@@ -527,6 +527,7 @@
   </div>
 
   <script>
+    const SKIP_COVER_KEY = "quran_hifz_skip_cover_once";
     const SERVER_UI_LANG = {{ ui_lang | tojson }};
     const SERVER_APP_TITLE = {{ t.app_title | tojson }};
 
@@ -627,6 +628,22 @@
     let enteredMain = false;
     let deferredInstallPrompt = null;
 
+    function markSkipCoverOnce() {
+      try {
+        sessionStorage.setItem(SKIP_COVER_KEY, "1");
+      } catch (e) {}
+    }
+
+    function consumeSkipCoverOnce() {
+      try {
+        if (sessionStorage.getItem(SKIP_COVER_KEY) === "1") {
+          sessionStorage.removeItem(SKIP_COVER_KEY);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function toggleCoverLangMenu(ev) {
       if (ev) ev.stopPropagation();
       if (!coverLangMenuEl) return;
@@ -689,6 +706,7 @@
       applyCoverLanguageTexts(langCode);
 
       if (langCode !== SERVER_UI_LANG && mainLangSelectEl && mainLangFormEl) {
+        markSkipCoverOnce();
         mainLangSelectEl.value = langCode;
         fetch(mainLangFormEl.action, {
           method: "POST",
@@ -720,6 +738,15 @@
         setTimeout(() => {
           coverEl.classList.add("hidden-done");
         }, 600);
+      }
+    }
+
+    function hideCoverImmediately() {
+      enteredMain = true;
+      clearCoverTimers();
+      if (coverLangMenuEl) coverLangMenuEl.classList.remove("open");
+      if (coverEl) {
+        coverEl.classList.add("hidden-done");
       }
     }
 
@@ -796,7 +823,11 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       applyCoverLanguageTexts(activeCoverLang, (AUTO_ENTER_DURATION_MS / 1000).toFixed(1));
-      startAutoEnterCover();
+      if (consumeSkipCoverOnce()) {
+        hideCoverImmediately();
+      } else {
+        startAutoEnterCover();
+      }
     });
   </script>
 </body>
