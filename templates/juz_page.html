@@ -157,7 +157,7 @@
       margin: 0 2px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
     }
     .q-word:hover {
       background: rgba(2, 132, 199, 0.14);
@@ -220,12 +220,14 @@
 
     <div class="card player-panel">
       <div class="control-bar">
-        <!-- 1. Qari Selection + Play/Pause -->
+        <!-- 1. Qari Selection (Includes Ali Jabir & Shuraim) + Play/Pause -->
         <div class="control-group">
           <button id="playPauseBtn" type="button" class="btn-sm btn-green" onclick="togglePlayPause()">▶ Play</button>
           <span class="control-label">Qaarii:</span>
           <select id="qariSelect" class="qari-select" onchange="changeQari(this.value)">
             <option value="ar.alafasy" selected>Mishary Alafasy</option>
+            <option value="ar.aliabdullahjaber">Ali Jabir (Ali Jaber)</option>
+            <option value="ar.shuraym">Saud Al-Shuraim</option>
             <option value="ar.abdulbasitmurattal">Abdul Basit (Murattal)</option>
             <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
             <option value="ar.sudais">Abdur-Rahman As-Sudais</option>
@@ -282,6 +284,7 @@
     let currentWordEl = null;
     let currentZoom = 1.0;
     let activeQari = "ar.alafasy";
+    let syncRafId = null;
 
     function applyZoom(val) {
       currentZoom = Math.max(0.75, Math.min(1.65, Number(val.toFixed(2))));
@@ -315,6 +318,39 @@
       }
     }
 
+    function stopWordSyncLoop() {
+      if (syncRafId) {
+        cancelAnimationFrame(syncRafId);
+        syncRafId = null;
+      }
+    }
+
+    function syncWordToAudioPosition(shouldScroll = true) {
+      if (currentAyahIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) {
+        return;
+      }
+      const cardEl = document.querySelector(`.ayah-card[data-ayah-idx="${currentAyahIdx}"]`);
+      const wordEls = cardEl ? cardEl.querySelectorAll(".q-word") : [];
+      if (!wordEls.length) return;
+
+      const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
+      const wIdx = Math.min(wordEls.length - 1, Math.floor(progress * wordEls.length));
+      highlightWord(currentAyahIdx, wIdx, shouldScroll);
+    }
+
+    function startWordSyncLoop() {
+      stopWordSyncLoop();
+      const tick = () => {
+        if (!audioEl.paused && !audioEl.ended) {
+          syncWordToAudioPosition(true);
+          syncRafId = requestAnimationFrame(tick);
+        } else {
+          syncRafId = null;
+        }
+      };
+      syncRafId = requestAnimationFrame(tick);
+    }
+
     function togglePlayPause() {
       if (!audioEl.src && ayahsData.length > 0) {
         loadAyahSource(Math.max(0, currentAyahIdx), true);
@@ -327,8 +363,17 @@
       }
     }
 
-    audioEl.addEventListener("play", updatePlayPauseLabel);
-    audioEl.addEventListener("pause", updatePlayPauseLabel);
+    audioEl.addEventListener("play", () => {
+      updatePlayPauseLabel();
+      startWordSyncLoop();
+    });
+    audioEl.addEventListener("pause", () => {
+      updatePlayPauseLabel();
+      stopWordSyncLoop();
+    });
+    audioEl.addEventListener("seeked", () => {
+      syncWordToAudioPosition(true);
+    });
 
     function clearWordHighlight() {
       if (currentWordEl) {
@@ -452,17 +497,11 @@
     }
 
     audioEl.addEventListener("timeupdate", () => {
-      if (currentAyahIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration)) return;
-      const cardEl = document.querySelector(`.ayah-card[data-ayah-idx="${currentAyahIdx}"]`);
-      const wordEls = cardEl ? cardEl.querySelectorAll(".q-word") : [];
-      if (!wordEls.length) return;
-
-      const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
-      const wIdx = Math.min(wordEls.length - 1, Math.floor(progress * wordEls.length));
-      highlightWord(currentAyahIdx, wIdx, true);
+      syncWordToAudioPosition(true);
     });
 
     audioEl.addEventListener("ended", () => {
+      stopWordSyncLoop();
       if (currentAyahIdx + 1 < ayahsData.length) {
         loadAyahSource(currentAyahIdx + 1, true);
       } else {
@@ -472,17 +511,34 @@
       }
     });
 
+    async function fetchAudioEditionWithFallback(qariEdition) {
+      const candidates = [qariEdition];
+      if (qariEdition !== "ar.alafasy") {
+        candidates.push("ar.alafasy");
+      }
+      for (const ed of candidates) {
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`);
+          const json = await res.json();
+          const list = json?.data?.ayahs || [];
+          if (list.length > 0 && list.some(a => a.audio || a.audioSecondary?.[0])) {
+            return { ayahs: list, usedEdition: ed };
+          }
+        } catch (e) {}
+      }
+      return { ayahs: [], usedEdition: qariEdition };
+    }
+
     async function fetchJuzVerses(qariEdition = activeQari, preserveIndex = false) {
       const keepIdx = preserveIndex && currentAyahIdx >= 0 ? currentAyahIdx : 0;
       const shouldResume = preserveIndex && !audioEl.paused;
       try {
-        const [arRes, trRes] = await Promise.all([
-          fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${qariEdition}`),
+        const [audioPack, trRes] = await Promise.all([
+          fetchAudioEditionWithFallback(qariEdition),
           fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${TRANS_EDITION}`)
         ]);
-        const arJson = await arRes.json();
         const trJson = await trRes.json();
-        const arAyahs = arJson?.data?.ayahs || [];
+        const arAyahs = audioPack.ayahs || [];
         const trAyahs = trJson?.data?.ayahs || [];
         renderAyahs(arAyahs, trAyahs);
         if (preserveIndex && arAyahs.length > 0) {
