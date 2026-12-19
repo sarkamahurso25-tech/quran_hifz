@@ -108,6 +108,33 @@
     }
     body.dark-mode .zoom-readout { color: #38bdf8; }
 
+    .surah-tabs-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .surah-tab-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    body.dark-mode .surah-tab-btn {
+      background: #102438;
+      color: #e2e8f0;
+      border-color: #284663;
+    }
+    .surah-tab-btn.active {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #16a34a;
+    }
+
     .live-status-line {
       display: flex;
       flex-wrap: wrap;
@@ -137,7 +164,7 @@
 
     audio { width: 100%; height: 36px; border-radius: 8px; }
 
-    /* Continuous Mushaf Frame (Like Reference Image) */
+    /* Single Surah Window (One Surah at a Time) */
     .mushaf-frame {
       border: 1.5px solid #16a34a;
       border-radius: 16px;
@@ -158,11 +185,11 @@
       margin-bottom: 12px;
       border-bottom: 1px solid rgba(22, 163, 74, 0.25);
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
     .mushaf-ar-meta {
       direction: rtl;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       color: #16a34a;
     }
     body.dark-mode .mushaf-ar-meta { color: #4ade80; }
@@ -276,7 +303,7 @@
       color: #64748b;
     }
 
-    /* Bottom Translation Card */
+    /* Translation Below Window with Moving Pointer (▲) */
     .translation-box {
       margin-top: 12px;
       padding: 12px 14px;
@@ -284,7 +311,7 @@
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
       font-size: calc(0.95rem * var(--zoom-scale));
-      line-height: 1.6;
+      line-height: 1.65;
     }
     body.dark-mode .translation-box {
       background: #0b1a29;
@@ -295,10 +322,38 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
-      font-size: 0.78rem;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
       font-weight: 800;
       color: #ea580c;
+    }
+    .trans-moving-line {
+      position: relative;
+      display: inline-block;
+      padding: 3px 8px 14px;
+      border-radius: 8px;
+      background: rgba(2, 132, 199, 0.12);
+      border-bottom: 2px solid #ea580c;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+    body.dark-mode .trans-moving-line {
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .trans-moving-line::after {
+      content: "▲";
+      position: absolute;
+      left: var(--trans-pointer-x, 50%);
+      bottom: 0px;
+      transform: translateX(-50%);
+      font-size: 0.65rem;
+      line-height: 1;
+      color: #ea580c;
+      transition: left 0.14s ease;
+    }
+    body.dark-mode .trans-moving-line::after {
+      color: #fb923c;
     }
   </style>
 </head>
@@ -352,8 +407,10 @@
             </label>
           </div>
 
-          <button id="openingActionBtn" type="button" class="btn-sm btn-blue" onclick="playOpeningEntry()">▶ Jalqaba Juz</button>
+          <button id="openingActionBtn" type="button" class="btn-sm btn-blue" onclick="playOpeningEntry()">▶ Jalqaba Suuraa</button>
         </div>
+
+        <div id="surahTabsStrip" class="surah-tabs-strip"></div>
       </div>
 
       <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
@@ -364,6 +421,7 @@
         <audio id="quranAudio" controls preload="metadata"></audio>
       </div>
 
+      <!-- Single Surah Window -->
       <div class="mushaf-frame" style="margin-top:12px;">
         <div class="mushaf-top-meta">
           <span id="mushafSurahLeft">Surah</span>
@@ -380,12 +438,15 @@
         </div>
       </div>
 
+      <!-- Translation Below Window with Moving Pointer (▲) -->
       <div class="translation-box">
         <div class="translation-head">
           <span id="transAyahTitle">Hiikkaa Aayaa</span>
           <button type="button" class="btn-sm btn-green" onclick="playCurrentEntry()">▶ Aayaa Qara'i</button>
         </div>
-        <div id="transAyahBody">Aayaa yoo filatame ykn qara'amu hiikni asitti mul'ata.</div>
+        <div id="transMovingLine" class="trans-moving-line">
+          Aayaa yoo filatame ykn qara'amu hiikni asitti mul'ata.
+        </div>
       </div>
     </div>
   </div>
@@ -398,6 +459,7 @@
     const BISMILLAH_ARABIC = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
     const BISMILLAH_AUDIO = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3";
 
+    const surahTabsStripEl = document.getElementById("surahTabsStrip");
     const mushafContinuousEl = document.getElementById("mushafContinuousText");
     const audioEl = document.getElementById("quranAudio");
     const playPauseBtnEl = document.getElementById("playPauseBtn");
@@ -408,7 +470,7 @@
     const liveStatusLabelEl = document.getElementById("liveStatusLabel");
     const wordPointerBadgeEl = document.getElementById("wordPointerBadge");
     const transAyahTitleEl = document.getElementById("transAyahTitle");
-    const transAyahBodyEl = document.getElementById("transAyahBody");
+    const transMovingLineEl = document.getElementById("transMovingLine");
     const mushafSurahLeftEl = document.getElementById("mushafSurahLeft");
     const mushafSurahBottomEl = document.getElementById("mushafSurahBottom");
 
@@ -428,12 +490,15 @@
       ar: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
     }[UI_LANG] || "In the name of Allah, the Entirely Merciful, the Especially Merciful.";
 
-    let entriesData = [];
+    let surahGroups = [];
+    let activeSurahGroupIdx = 0;
     let currentIdx = -1;
     let currentWordEl = null;
     let currentZoom = 1.0;
     let activeQari = "ar.alafasy";
     let syncRafId = null;
+    let rawArabicAyahs = [];
+    let rawTransAyahs = [];
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -482,13 +547,23 @@
       if (currentIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) {
         return;
       }
+      const group = surahGroups[activeSurahGroupIdx];
       const segEl = document.querySelector(`.ayah-segment[data-entry-idx="${currentIdx}"]`);
       const wordEls = segEl ? segEl.querySelectorAll(".q-word") : [];
-      if (!wordEls.length) return;
+      const wordCount = wordEls.length || 1;
 
       const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
-      const wIdx = Math.min(wordEls.length - 1, Math.floor(progress * wordEls.length));
-      highlightWord(currentIdx, wIdx, shouldScroll);
+      const wIdx = Math.min(wordCount - 1, Math.floor(progress * wordCount));
+
+      // Move translation pointer (▲) along the active ayah translation
+      if (transMovingLineEl) {
+        const pct = Math.max(8, Math.min(92, Math.round((wIdx / Math.max(1, wordCount - 1)) * 84 + 8)));
+        transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
+      }
+
+      if (group && group.entries[currentIdx]) {
+        highlightWord(currentIdx, wIdx, shouldScroll);
+      }
     }
 
     function startWordSyncLoop() {
@@ -505,8 +580,10 @@
     }
 
     function togglePlayPause() {
-      if (!audioEl.src && entriesData.length > 0) {
-        selectAndPlay(Math.max(0, currentIdx), true);
+      const group = surahGroups[activeSurahGroupIdx];
+      if (!group || !group.entries.length) return;
+      if (!audioEl.src) {
+        selectAndPlay(Math.max(0, currentIdx), true, 0);
         return;
       }
       if (audioEl.paused) {
@@ -526,14 +603,16 @@
     }
 
     function playOpeningEntry() {
-      if (entriesData.length > 0) {
-        selectAndPlay(0, true);
+      const group = surahGroups[activeSurahGroupIdx];
+      if (group && group.entries.length > 0) {
+        selectAndPlay(0, true, 0);
       }
     }
 
     function playCurrentEntry() {
-      if (entriesData.length > 0) {
-        selectAndPlay(Math.max(0, currentIdx), true);
+      const group = surahGroups[activeSurahGroupIdx];
+      if (group && group.entries.length > 0) {
+        selectAndPlay(Math.max(0, currentIdx), true, 0);
       }
     }
 
@@ -557,8 +636,10 @@
     }
 
     function updateTranslationPanel(entryIdx) {
-      const item = entriesData[entryIdx];
+      const group = surahGroups[activeSurahGroupIdx];
+      const item = group?.entries?.[entryIdx];
       if (!item) return;
+
       if (mushafSurahLeftEl && item.surahName) {
         mushafSurahLeftEl.textContent = item.surahName;
       }
@@ -570,8 +651,8 @@
           ? `Bismillah — ${item.surahName}`
           : `${item.surahName} — Aayaa ${item.numberInSurah}`;
       }
-      if (transAyahBodyEl) {
-        transAyahBodyEl.textContent = item.transText || "Hiikni yeroo kanatti hin argamne.";
+      if (transMovingLineEl) {
+        transMovingLineEl.textContent = item.transText || "Hiikni yeroo kanatti hin argamne.";
       }
       if (liveStatusLabelEl) {
         const qariName = qariSelectEl?.options[qariSelectEl.selectedIndex]?.textContent || activeQari;
@@ -582,6 +663,10 @@
     }
 
     function highlightWord(entryIdx, wordIdx, shouldScroll = false) {
+      const group = surahGroups[activeSurahGroupIdx];
+      const item = group?.entries?.[entryIdx];
+      if (!item) return;
+
       document.querySelectorAll(".ayah-segment.active-segment").forEach(s => s.classList.remove("active-segment"));
       const segEl = document.querySelector(`.ayah-segment[data-entry-idx="${entryIdx}"]`);
       if (segEl) segEl.classList.add("active-segment");
@@ -594,16 +679,20 @@
       const safeIdx = Math.max(0, Math.min(words.length - 1, wordIdx));
       const targetWord = words[safeIdx];
 
+      if (transMovingLineEl) {
+        const pct = Math.max(8, Math.min(92, Math.round((safeIdx / Math.max(1, words.length - 1)) * 84 + 8)));
+        transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
+      }
+
       if (currentWordEl !== targetWord) {
         clearWordHighlight();
         targetWord.classList.add("active-word");
         currentWordEl = targetWord;
 
-        const item = entriesData[entryIdx];
         if (wordPointerBadgeEl) {
-          wordPointerBadgeEl.textContent = item?.isBismillah
+          wordPointerBadgeEl.textContent = item.isBismillah
             ? `Bismillah • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`
-            : `Aayaa ${item?.numberInSurah || (entryIdx + 1)} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
+            : `Aayaa ${item.numberInSurah} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
         }
 
         if (shouldScroll) {
@@ -612,49 +701,96 @@
       }
     }
 
-    function buildEntries(arabicAyahs, transAyahs) {
-      const first = arabicAyahs[0];
-      const surahNum = first?.surah?.number || 0;
-      const surahName = first?.surah?.englishName || "";
-      const numInSurah = first?.numberInSurah || 1;
-
-      const list = [];
-      const startsAtSurahStart = numInSurah === 1;
-      const startsAtBaqarah2 = surahNum === 2 && numInSurah === 2;
-
-      if (startsAtSurahStart || startsAtBaqarah2) {
-        if (openingActionBtnEl) openingActionBtnEl.textContent = "▶ Bismillah Qara'i";
-        list.push({
-          isBismillah: true,
-          numberInSurah: 0,
-          surahName: surahName,
-          audio: BISMILLAH_AUDIO,
-          arabicText: BISMILLAH_ARABIC,
-          transText: BISMILLAH_TRANS
-        });
-      } else {
-        if (openingActionBtnEl) openingActionBtnEl.textContent = `▶ Aayaa ${numInSurah} Qara'i`;
-      }
-
+    function buildSurahGroups(arabicAyahs, transAyahs) {
+      const map = new Map();
       arabicAyahs.forEach((a, idx) => {
-        list.push({
-          isBismillah: false,
-          numberInSurah: a.numberInSurah,
-          surahName: a.surah ? a.surah.englishName : "",
-          audio: a.audio || a.audioSecondary?.[0] || "",
-          arabicText: a.text || "",
-          transText: transAyahs[idx]?.text || ""
+        const sNum = a.surah?.number || 0;
+        if (!map.has(sNum)) {
+          map.set(sNum, {
+            surahNumber: sNum,
+            surahName: a.surah?.englishName || `Surah ${sNum}`,
+            arabicAyahs: [],
+            transAyahs: []
+          });
+        }
+        const g = map.get(sNum);
+        g.arabicAyahs.push(a);
+        g.transAyahs.push(transAyahs[idx] || {});
+      });
+
+      const groups = [];
+      map.forEach((g) => {
+        const firstAyah = g.arabicAyahs[0];
+        const firstNumInSurah = firstAyah?.numberInSurah || 1;
+        const entries = [];
+
+        const startsAtBeginning = firstNumInSurah === 1 && g.surahNumber !== 1 && g.surahNumber !== 9;
+        const startsAtBaqarah2 = g.surahNumber === 2 && firstNumInSurah === 2;
+
+        if (startsAtBeginning || startsAtBaqarah2) {
+          entries.push({
+            isBismillah: true,
+            numberInSurah: 0,
+            surahName: g.surahName,
+            audio: BISMILLAH_AUDIO,
+            arabicText: BISMILLAH_ARABIC,
+            transText: BISMILLAH_TRANS
+          });
+        }
+
+        g.arabicAyahs.forEach((a, idx) => {
+          entries.push({
+            isBismillah: false,
+            numberInSurah: a.numberInSurah,
+            surahName: g.surahName,
+            audio: a.audio || a.audioSecondary?.[0] || "",
+            arabicText: a.text || "",
+            transText: g.transAyahs[idx]?.text || ""
+          });
+        });
+
+        groups.push({
+          surahNumber: g.surahNumber,
+          surahName: g.surahName,
+          firstNumInSurah: firstNumInSurah,
+          entries: entries
         });
       });
 
-      return list;
+      return groups;
     }
 
-    function renderContinuousMushaf(arabicAyahs, transAyahs) {
-      entriesData = buildEntries(arabicAyahs, transAyahs);
+    function renderSurahTabs() {
+      if (!surahTabsStripEl) return;
+      surahTabsStripEl.innerHTML = "";
+      surahGroups.forEach((g, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = idx === activeSurahGroupIdx ? "surah-tab-btn active" : "surah-tab-btn";
+        btn.textContent = `${g.surahNumber}. ${g.surahName}`;
+        btn.addEventListener("click", () => {
+          switchSurahWindow(idx, 0, !audioEl.paused);
+        });
+        surahTabsStripEl.appendChild(btn);
+      });
+    }
+
+    function renderActiveSurahWindow(entryStartIdx = 0, autoPlay = false) {
+      const group = surahGroups[activeSurahGroupIdx];
+      if (!group) return;
+
+      renderSurahTabs();
+      clearWordHighlight();
       mushafContinuousEl.innerHTML = "";
 
-      entriesData.forEach((item, eIdx) => {
+      const firstEntry = group.entries[0];
+      if (openingActionBtnEl) {
+        openingActionBtnEl.textContent = firstEntry?.isBismillah
+          ? "▶ Bismillah Qara'i"
+          : `▶ Aayaa ${group.firstNumInSurah} Qara'i`;
+      }
+
+      group.entries.forEach((item, eIdx) => {
         const seg = document.createElement(item.isBismillah ? "div" : "span");
         seg.className = item.isBismillah ? "ayah-segment bismillah-segment" : "ayah-segment";
         seg.dataset.entryIdx = String(eIdx);
@@ -685,21 +821,35 @@
         mushafContinuousEl.appendChild(seg);
       });
 
-      if (entriesData.length > 0) {
-        loadEntry(0, false);
-      }
+      const safeIdx = Math.max(0, Math.min(group.entries.length - 1, entryStartIdx));
+      loadEntry(safeIdx, autoPlay);
+    }
+
+    function switchSurahWindow(groupIdx, entryIdx = 0, autoPlay = false) {
+      if (groupIdx < 0 || groupIdx >= surahGroups.length) return;
+      activeSurahGroupIdx = groupIdx;
+      renderActiveSurahWindow(entryIdx, autoPlay);
     }
 
     function loadEntry(eIdx, autoPlay = true) {
-      if (eIdx < 0 || eIdx >= entriesData.length) return;
+      const group = surahGroups[activeSurahGroupIdx];
+      if (!group || eIdx < 0 || eIdx >= group.entries.length) return;
+
       const wasPlaying = !audioEl.paused;
+      const shouldPlayNow = autoPlay || wasPlaying;
       currentIdx = eIdx;
-      const item = entriesData[eIdx];
-      if (item.audio && audioEl.src !== item.audio) {
-        audioEl.src = item.audio;
+      const item = group.entries[eIdx];
+
+      updateTranslationPanel(eIdx);
+
+      if (item.audio) {
+        const qariTaggedUrl = `${item.audio}${item.audio.includes("?") ? "&" : "?"}qari=${encodeURIComponent(activeQari)}`;
+        audioEl.src = qariTaggedUrl;
+        audioEl.load();
       }
-      highlightWord(eIdx, 0, autoPlay || wasPlaying);
-      if ((autoPlay || wasPlaying) && item.audio) {
+
+      highlightWord(eIdx, 0, shouldPlayNow);
+      if (shouldPlayNow && item.audio) {
         audioEl.play().catch(() => {});
       }
       updatePlayPauseLabel();
@@ -721,7 +871,6 @@
         runSeek();
       } else {
         audioEl.addEventListener("loadedmetadata", runSeek, { once: true });
-        audioEl.load();
       }
     }
 
@@ -732,8 +881,14 @@
     audioEl.addEventListener("ended", () => {
       stopWordSyncLoop();
       const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
-      if (shouldAutoNext && currentIdx + 1 < entriesData.length) {
+      const group = surahGroups[activeSurahGroupIdx];
+      if (!group) return;
+
+      if (shouldAutoNext && currentIdx + 1 < group.entries.length) {
         loadEntry(currentIdx + 1, true);
+      } else if (shouldAutoNext && activeSurahGroupIdx + 1 < surahGroups.length) {
+        // Move to next surah in its own window
+        switchSurahWindow(activeSurahGroupIdx + 1, 0, true);
       } else {
         clearWordHighlight();
         updatePlayPauseLabel();
@@ -759,20 +914,26 @@
       return { ayahs: [], usedEdition: qariEdition };
     }
 
-    async function fetchJuzVerses(qariEdition = activeQari, preserveIndex = false) {
-      const keepIdx = preserveIndex && currentIdx >= 0 ? currentIdx : 0;
-      const shouldResume = preserveIndex && !audioEl.paused;
+    async function fetchJuzVerses(qariEdition = activeQari, preservePosition = false) {
+      const keepGroupIdx = preservePosition ? activeSurahGroupIdx : 0;
+      const keepEntryIdx = preservePosition && currentIdx >= 0 ? currentIdx : 0;
+      const shouldResume = preservePosition && !audioEl.paused;
+
       try {
         const [audioPack, trRes] = await Promise.all([
           fetchAudioEditionWithFallback(qariEdition),
           fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${TRANS_EDITION}`)
         ]);
         const trJson = await trRes.json();
-        const arAyahs = audioPack.ayahs || [];
-        const trAyahs = trJson?.data?.ayahs || [];
-        renderContinuousMushaf(arAyahs, trAyahs);
-        if (preserveIndex && entriesData.length > 0) {
-          loadEntry(Math.min(keepIdx, entriesData.length - 1), shouldResume);
+        rawArabicAyahs = audioPack.ayahs || [];
+        rawTransAyahs = trJson?.data?.ayahs || [];
+        surahGroups = buildSurahGroups(rawArabicAyahs, rawTransAyahs);
+
+        if (surahGroups.length > 0) {
+          activeSurahGroupIdx = Math.min(keepGroupIdx, surahGroups.length - 1);
+          const targetGroup = surahGroups[activeSurahGroupIdx];
+          const safeEntry = Math.min(keepEntryIdx, Math.max(0, targetGroup.entries.length - 1));
+          renderActiveSurahWindow(safeEntry, shouldResume);
         }
       } catch (err) {
         mushafContinuousEl.innerHTML = `<div style="font-size:1rem;">Aayaa fe'uu irratti rakkoon uumame: ${err.message}</div>`;
@@ -780,6 +941,8 @@
     }
 
     function changeQari(qariEdition) {
+      stopWordSyncLoop();
+      audioEl.pause();
       activeQari = qariEdition || "ar.alafasy";
       try {
         localStorage.setItem(QARI_STORAGE_KEY, activeQari);
