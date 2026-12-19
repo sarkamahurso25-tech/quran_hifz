@@ -464,7 +464,7 @@
         <button id="coverEnterBtn" class="cover-enter-btn" type="button" onclick="enterMainSystemNow()"></button>
       </div>
 
-      <div class="cover-credit-footer">Prepared by Eng. Abdi H.</div>
+      <div id="coverCreditFooter" class="cover-credit-footer"></div>
     </div>
   </div>
 
@@ -505,7 +505,7 @@
       </div>
 
       <div id="installTipBar" class="install-tip-bar">
-        <span id="installTipText">Browser keessatti menu (⋮) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.</span>
+        <span id="installTipText"></span>
         <button class="btn-mini btn-slate" type="button" onclick="toggleInstallTip(false)">✕</button>
       </div>
 
@@ -557,7 +557,10 @@
         b3t: "● Afaanota Hedduu & Mobile/TV",
         b3d: "Oromoo, Amaariffaa, Ingiliffaa, Sumaalii, Arabaa.",
         autoMsg: (sec) => `Ofumaan gara fuula sirnaatti seenaa jira (${sec}s)...`,
-        enterBtn: "→ Amma Seeni"
+        enterBtn: "→ Amma Seeni",
+        preparedBy: "Kan qopheesse: Eng. Abdi H.",
+        installTip: 'Browser keessatti menu (⋮ ykn share) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.',
+        installedMsg: "Quran Hifz app-ichi gara meeshaa keessanii dabaltaniittu!"
       },
       am: {
         dir: "ltr",
@@ -572,7 +575,10 @@
         b3t: "● የበርካታ ቋንቋዎች ድጋፍ",
         b3d: "አፋን ኦሮሞ፣ አማርኛ፣ እንግሊዝኛ፣ ሱማሊኛ፣ አረብኛ።",
         autoMsg: (sec) => `በራስ-ሰር ወደ ዋናው ገጽ በመግባት ላይ (${sec}s)...`,
-        enterBtn: "→ አሁን ይግቡ"
+        enterBtn: "→ አሁን ይግቡ",
+        preparedBy: "ያዘጋጀው፡ Eng. Abdi H.",
+        installTip: 'በአሳሹ ሜኑ (⋮ ወይም share) በመግባት "Install app" ወይም "Add to Home screen" ይምረጡ።',
+        installedMsg: "የቁርአን ሂፍዝ መተግበሪያ ወደ መሳሪያዎ ተጨምሯል!"
       },
       en: {
         dir: "ltr",
@@ -587,7 +593,10 @@
         b3t: "● Multi-Language & Responsive",
         b3d: "Oromo, Amharic, English, Somali, Arabic.",
         autoMsg: (sec) => `Automatically entering the system (${sec}s)...`,
-        enterBtn: "→ Enter Now"
+        enterBtn: "→ Enter Now",
+        preparedBy: "Prepared by Eng. Abdi H.",
+        installTip: 'Open browser menu (⋮ or share) and choose "Install app" or "Add to Home screen".',
+        installedMsg: "Quran Hifz app has been added to your device!"
       },
       so: {
         dir: "ltr",
@@ -602,7 +611,10 @@
         b3t: "● Luuqado Badan & Mobile/TV",
         b3d: "Oromoo, Amxaari, Ingiriisi, Soomaali, Carabi.",
         autoMsg: (sec) => `Si toos ah ayuu u galayaa bogga nidaamka (${sec}s)...`,
-        enterBtn: "→ Hadda Gal"
+        enterBtn: "→ Hadda Gal",
+        preparedBy: "Waxaa diyaariyey Eng. Abdi H.",
+        installTip: 'Fur liiska browser-ka (⋮ ama share) kadibna dooro "Install app" ama "Add to Home screen".',
+        installedMsg: "App-ka Qur'aanka ayaa lagu daray qalabkaaga!"
       },
       ar: {
         dir: "rtl",
@@ -617,7 +629,10 @@
         b3t: "● متعدد اللغات ومتجاوب",
         b3d: "الأورومو، الأمهرية، الإنجليزية، الصومالية، العربية.",
         autoMsg: (sec) => `جاري الدخول تلقائياً إلى النظام (${sec}s)...`,
-        enterBtn: "← ادخل الآن"
+        enterBtn: "← ادخل الآن",
+        preparedBy: "إعداد: Eng. Abdi H.",
+        installTip: 'افتح قائمة المتصفح (⋮ أو مشاركة) واختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
+        installedMsg: "تمت إضافة تطبيق حفظ القرآن إلى جهازك!"
       }
     };
 
@@ -627,6 +642,7 @@
     const coverLangCodeLabelEl = document.getElementById("coverLangCodeLabel");
     const progressBarEl = document.getElementById("coverProgressBar");
     const countdownTextEl = document.getElementById("coverCountdownText");
+    const creditFooterEl = document.getElementById("coverCreditFooter");
     const installTipBarEl = document.getElementById("installTipBar");
     const installTipTextEl = document.getElementById("installTipText");
     const installAppLinkEl = document.getElementById("installAppLink");
@@ -707,6 +723,10 @@
       if (b3t) b3t.textContent = pack.b3t;
       if (b3d) b3d.textContent = pack.b3d;
       if (enterBtn) enterBtn.textContent = pack.enterBtn;
+      if (creditFooterEl) creditFooterEl.textContent = pack.preparedBy;
+      if (installTipTextEl && !installTipTextEl.textContent) {
+        installTipTextEl.textContent = pack.installTip;
+      }
       if (countdownTextEl && !enteredMain) {
         countdownTextEl.textContent = pack.autoMsg(remainingSec);
       }
@@ -793,8 +813,9 @@
 
     function toggleInstallTip(show, customMsg) {
       if (!installTipBarEl) return;
-      if (customMsg && installTipTextEl) {
-        installTipTextEl.textContent = customMsg;
+      const pack = COVER_I18N[activeCoverLang] || COVER_I18N.om;
+      if (installTipTextEl) {
+        installTipTextEl.textContent = customMsg || pack.installTip;
       }
       if (show) {
         installTipBarEl.classList.add("open");
@@ -813,24 +834,23 @@
 
     async function handleInstallClick(event) {
       event.preventDefault();
+      const pack = COVER_I18N[activeCoverLang] || COVER_I18N.om;
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         if (choice && choice.outcome === "accepted") {
-          toggleInstallTip(true, "App-ichi milkaa'inaan install ta'aa jira!");
+          toggleInstallTip(true, pack.installedMsg);
         }
         return;
       }
-      toggleInstallTip(
-        true,
-        'Browser keessatti menu (⋮ ykn share) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.'
-      );
+      toggleInstallTip(true, pack.installTip);
     }
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
-      toggleInstallTip(true, "Quran Hifz app-ichi gara meeshaa keessanii dabaltaniittu!");
+      const pack = COVER_I18N[activeCoverLang] || COVER_I18N.om;
+      toggleInstallTip(true, pack.installedMsg);
     });
 
     window.addEventListener("DOMContentLoaded", () => {
