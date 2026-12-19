@@ -403,7 +403,7 @@
           <span id="liveStatusLabel">Live: Juz {{ juz_num }} qopheessaa jira...</span>
           <span id="wordPointerBadge" class="word-badge">Jecha: —</span>
         </div>
-        <audio id="quranAudio" controls preload="metadata"></audio>
+        <audio id="quranAudio" controls preload="auto"></audio>
       </div>
 
       <div class="mushaf-frame" style="margin-top:12px;">
@@ -475,6 +475,9 @@
     let currentZoom = 1.0;
     let activeQari = "ar.alafasy";
     let syncRafId = null;
+    let activeAudioCandidates = [];
+    let activeAudioCandidateIdx = 0;
+    let autoPlayAfterSourceSwitch = false;
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -484,32 +487,35 @@
       return String(num).padStart(3, "0");
     }
 
-    function buildAudioUrlForAyah(qariEdition, ayahObj) {
+    function buildAudioCandidatesForAyah(qariEdition, ayahObj) {
       const globalNum = ayahObj?.number || 0;
       const surahNum = ayahObj?.surah?.number || 0;
       const ayahInSurah = ayahObj?.numberInSurah || 0;
+      const sssaaa = (surahNum > 0 && ayahInSurah > 0) ? `${pad3(surahNum)}${pad3(ayahInSurah)}.mp3` : "";
+      const list = [];
 
       if (qariEdition === "ar.aliabdullahjaber") {
-        if (surahNum > 0 && ayahInSurah > 0) {
-          return `https://everyayah.com/data/Ali_Jaber_64kbps/${pad3(surahNum)}${pad3(ayahInSurah)}.mp3`;
-        }
+        if (sssaaa) list.push(`https://everyayah.com/data/Ali_Jaber_64kbps/${sssaaa}`);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/128/ar.aliabdullahjaber/${globalNum}.mp3`);
+      } else if (qariEdition === "ar.sudais") {
+        if (sssaaa) list.push(`https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/${sssaaa}`);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/128/ar.sudais/${globalNum}.mp3`);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/64/ar.sudais/${globalNum}.mp3`);
+      } else if (qariEdition === "ar.shuraym") {
+        if (sssaaa) list.push(`https://everyayah.com/data/Saood_ash-Shuraym_128kbps/${sssaaa}`);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/128/ar.shuraym/${globalNum}.mp3`);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/64/ar.shuraym/${globalNum}.mp3`);
+      } else {
+        if (ayahObj?.audio) list.push(ayahObj.audio);
+        if (Array.isArray(ayahObj?.audioSecondary) && ayahObj.audioSecondary[0]) list.push(ayahObj.audioSecondary[0]);
+        if (globalNum > 0) list.push(`https://cdn.islamic.network/quran/audio/128/${qariEdition}/${globalNum}.mp3`);
       }
-      if (qariEdition === "ar.sudais" && globalNum > 0) {
-        return `https://cdn.islamic.network/quran/audio/128/ar.sudais/${globalNum}.mp3`;
-      }
-      if (qariEdition === "ar.shuraym" && globalNum > 0) {
-        return `https://cdn.islamic.network/quran/audio/128/ar.shuraym/${globalNum}.mp3`;
-      }
-      if (ayahObj?.audio) {
-        return ayahObj.audio;
-      }
-      if (Array.isArray(ayahObj?.audioSecondary) && ayahObj.audioSecondary[0]) {
-        return ayahObj.audioSecondary[0];
-      }
+
       if (globalNum > 0) {
-        return `https://cdn.islamic.network/quran/audio/128/${qariEdition}/${globalNum}.mp3`;
+        list.push(`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalNum}.mp3`);
       }
-      return "";
+
+      return [...new Set(list.filter(Boolean))];
     }
 
     function applyZoom(val) {
@@ -594,13 +600,16 @@
         return;
       }
       if (audioEl.paused) {
+        autoPlayAfterSourceSwitch = true;
         audioEl.play().catch(() => {});
       } else {
+        autoPlayAfterSourceSwitch = false;
         audioEl.pause();
       }
     }
 
     function stopPlayback() {
+      autoPlayAfterSourceSwitch = false;
       stopWordSyncLoop();
       audioEl.pause();
       audioEl.currentTime = 0;
@@ -615,6 +624,26 @@
         selectAndPlay(Math.max(0, currentIdx), true, 0);
       }
     }
+
+    function applyCurrentAudioCandidate(shouldPlay) {
+      if (!activeAudioCandidates.length || activeAudioCandidateIdx >= activeAudioCandidates.length) {
+        return;
+      }
+      autoPlayAfterSourceSwitch = Boolean(shouldPlay);
+      audioEl.src = activeAudioCandidates[activeAudioCandidateIdx];
+      audioEl.load();
+      if (shouldPlay) {
+        audioEl.play().catch(() => {});
+      }
+    }
+
+    audioEl.addEventListener("error", () => {
+      if (!audioEl.getAttribute("src")) return;
+      if (activeAudioCandidateIdx + 1 < activeAudioCandidates.length) {
+        activeAudioCandidateIdx += 1;
+        applyCurrentAudioCandidate(autoPlayAfterSourceSwitch);
+      }
+    });
 
     audioEl.addEventListener("play", () => {
       updatePlayPauseLabel();
@@ -731,7 +760,7 @@
         const entries = g.arabicAyahs.map((a, idx) => ({
           numberInSurah: a.numberInSurah,
           surahName: g.surahName,
-          audio: buildAudioUrlForAyah(qariEdition, a),
+          audioCandidates: buildAudioCandidatesForAyah(qariEdition, a),
           arabicText: a.text || "",
           transText: resolveTranslationText(a, g.transAyahs[idx])
         }));
@@ -819,15 +848,13 @@
 
       updateTranslationPanel(eIdx);
 
-      if (item.audio) {
-        audioEl.src = item.audio;
-        audioEl.load();
+      activeAudioCandidates = item.audioCandidates || [];
+      activeAudioCandidateIdx = 0;
+      if (activeAudioCandidates.length > 0) {
+        applyCurrentAudioCandidate(shouldPlayNow);
       }
 
       highlightWord(eIdx, 0, shouldPlayNow);
-      if (shouldPlayNow && item.audio) {
-        audioEl.play().catch(() => {});
-      }
       updatePlayPauseLabel();
     }
 
@@ -840,6 +867,7 @@
         const wordCount = document.querySelector(`.ayah-segment[data-entry-idx="${eIdx}"]`)?.querySelectorAll(".q-word").length || 1;
         highlightWord(eIdx, Math.floor(ratio * wordCount), true);
         if (shouldPlay) {
+          autoPlayAfterSourceSwitch = true;
           audioEl.play().catch(() => {});
         }
       };
