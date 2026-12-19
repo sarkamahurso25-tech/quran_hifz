@@ -7,30 +7,108 @@
   <title>{{ t.juz }} {{ juz_num }} — {{ t.app_title }}</title>
   <link rel="manifest" href="/manifest.json" />
   <style>
+    :root {
+      --zoom-scale: 1;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 12px; transition: background 0.2s ease, color 0.2s ease; }
     body.dark-mode { background: #0f172a; color: #e2e8f0; }
 
-    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .container { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
     body.dark-mode .card { background: #1e293b; border-color: #334155; }
 
     .top-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    .nav-title { font-size: 1.12rem; font-weight: 900; color: #16a34a; }
+    .nav-title { font-size: 1.1rem; font-weight: 900; color: #16a34a; }
     body.dark-mode .nav-title { color: #4ade80; }
 
     .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .btn-sm { border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-sm {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
     .btn-green { background: #16a34a; color: #ffffff; }
     .btn-blue  { background: #0284c7; color: #ffffff; }
     .btn-orange{ background: #ea580c; color: #ffffff; }
     .btn-slate { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
     body.dark-mode .btn-slate { background: #334155; color: #f8fafc; border-color: #475569; }
 
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #eef2f6;
+      border: 1px solid #cbd5e1;
+    }
+    body.dark-mode .control-bar { background: #0f172a; border-color: #334155; }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .control-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #475569;
+    }
+    body.dark-mode .control-label { color: #94a3b8; }
+
+    select.qari-select {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    body.dark-mode select.qari-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: #475569;
+    }
+
+    .zoom-readout {
+      font-size: 0.75rem;
+      font-weight: 800;
+      min-width: 44px;
+      text-align: center;
+      color: #0284c7;
+    }
+    body.dark-mode .zoom-readout { color: #38bdf8; }
+
     .player-panel { display: flex; flex-direction: column; gap: 10px; }
     .player-meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
-    .live-badge { background: rgba(22, 163, 74, 0.16); color: #15803d; border: 1px solid rgba(22, 163, 74, 0.35); padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
-    body.dark-mode .live-badge { background: rgba(74, 222, 128, 0.15); color: #86efac; border-color: rgba(74, 222, 128, 0.35); }
+    .live-badge {
+      background: rgba(22, 163, 74, 0.16);
+      color: #15803d;
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    body.dark-mode .live-badge {
+      background: rgba(74, 222, 128, 0.15);
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.35);
+    }
 
     audio { width: 100%; height: 38px; border-radius: 8px; }
 
@@ -40,7 +118,7 @@
       border: 1.5px solid #cbd5e1;
       border-radius: 12px;
       padding: 12px 14px;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     body.dark-mode .ayah-card { background: #0f172a; border-color: #334155; }
 
@@ -53,18 +131,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 8px;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: 800;
       color: #475569;
     }
     body.dark-mode .ayah-header { color: #94a3b8; }
 
-    /* Arabic Word-by-Word Color + Mullachoo (Pointer) */
+    /* Arabic Word-by-Word Color + Mullachoo (Pointer) with Zoom */
     .arabic-ayah-text {
       direction: rtl;
       text-align: right;
-      font-size: clamp(1.35rem, 2.7vw, 2.05rem);
+      font-size: calc(clamp(1.3rem, 2.5vw, 1.95rem) * var(--zoom-scale));
       line-height: 2.35;
       font-weight: 700;
       color: #0f172a;
@@ -84,7 +163,6 @@
       background: rgba(2, 132, 199, 0.14);
     }
 
-    /* Active Word Color + Mullachoo Arrow Above/Below */
     .q-word.active-word {
       background: linear-gradient(135deg, rgba(22, 163, 74, 0.28) 0%, rgba(234, 88, 12, 0.28) 100%);
       color: #065f46;
@@ -97,7 +175,6 @@
       box-shadow: 0 4px 14px rgba(251, 146, 60, 0.35), inset 0 -2px 0 #fb923c;
     }
 
-    /* Mullachoo (Pointer Indicator) on Active Word */
     .q-word.active-word::after {
       content: "▲";
       position: absolute;
@@ -114,12 +191,13 @@
       color: #fb923c;
     }
 
+    /* Bottom Translation with Zoom */
     .translation-text {
-      margin-top: 12px;
-      padding-top: 8px;
+      margin-top: 14px;
+      padding-top: 9px;
       border-top: 1px dashed #cbd5e1;
-      font-size: 0.88rem;
-      line-height: 1.5;
+      font-size: calc(0.9rem * var(--zoom-scale));
+      line-height: 1.55;
       color: #334155;
     }
     body.dark-mode .translation-text { border-color: #334155; color: #cbd5e1; }
@@ -141,6 +219,30 @@
     </div>
 
     <div class="card player-panel">
+      <div class="control-bar">
+        <!-- 1. Qari Selection + Play/Pause -->
+        <div class="control-group">
+          <button id="playPauseBtn" type="button" class="btn-sm btn-green" onclick="togglePlayPause()">▶ Play</button>
+          <span class="control-label">Qaarii:</span>
+          <select id="qariSelect" class="qari-select" onchange="changeQari(this.value)">
+            <option value="ar.alafasy" selected>Mishary Alafasy</option>
+            <option value="ar.abdulbasitmurattal">Abdul Basit (Murattal)</option>
+            <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
+            <option value="ar.sudais">Abdur-Rahman As-Sudais</option>
+            <option value="ar.minshawi">Mohamed Siddiq Al-Minshawi</option>
+          </select>
+        </div>
+
+        <!-- 2. Zoom Controls -->
+        <div class="control-group">
+          <span class="control-label">Zoom:</span>
+          <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(-0.1)">A-</button>
+          <span id="zoomReadout" class="zoom-readout">100%</span>
+          <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(0.1)">A+</button>
+          <button type="button" class="btn-sm btn-orange" onclick="resetZoom()">Reset</button>
+        </div>
+      </div>
+
       <div class="player-meta-row">
         <span id="nowRecitingLabel">Juz {{ juz_num }} — Qophii sagalee qopheessaa jira...</span>
         <span id="wordPointerBadge" class="live-badge">Jecha: —</span>
@@ -156,8 +258,14 @@
   <script>
     const JUZ_NUM = {{ juz_num }};
     const UI_LANG = {{ ui_lang | tojson }};
+    const ZOOM_STORAGE_KEY = "quran_hifz_juz_zoom";
+    const QARI_STORAGE_KEY = "quran_hifz_qari_edition";
+
     const ayahContainerEl = document.getElementById("ayahContainer");
     const audioEl = document.getElementById("quranAudio");
+    const playPauseBtnEl = document.getElementById("playPauseBtn");
+    const qariSelectEl = document.getElementById("qariSelect");
+    const zoomReadoutEl = document.getElementById("zoomReadout");
     const nowRecitingLabelEl = document.getElementById("nowRecitingLabel");
     const wordPointerBadgeEl = document.getElementById("wordPointerBadge");
 
@@ -172,6 +280,55 @@
     let ayahsData = [];
     let currentAyahIdx = -1;
     let currentWordEl = null;
+    let currentZoom = 1.0;
+    let activeQari = "ar.alafasy";
+
+    function applyZoom(val) {
+      currentZoom = Math.max(0.75, Math.min(1.65, Number(val.toFixed(2))));
+      document.documentElement.style.setProperty("--zoom-scale", String(currentZoom));
+      if (zoomReadoutEl) {
+        zoomReadoutEl.textContent = `${Math.round(currentZoom * 100)}%`;
+      }
+      try {
+        localStorage.setItem(ZOOM_STORAGE_KEY, String(currentZoom));
+      } catch (e) {}
+    }
+
+    function adjustZoom(delta) {
+      applyZoom(currentZoom + delta);
+    }
+
+    function resetZoom() {
+      applyZoom(1.0);
+    }
+
+    function updatePlayPauseLabel() {
+      if (!playPauseBtnEl) return;
+      if (!audioEl.paused) {
+        playPauseBtnEl.textContent = "❚❚ Pause";
+        playPauseBtnEl.classList.remove("btn-green");
+        playPauseBtnEl.classList.add("btn-orange");
+      } else {
+        playPauseBtnEl.textContent = "▶ Play";
+        playPauseBtnEl.classList.remove("btn-orange");
+        playPauseBtnEl.classList.add("btn-green");
+      }
+    }
+
+    function togglePlayPause() {
+      if (!audioEl.src && ayahsData.length > 0) {
+        loadAyahSource(Math.max(0, currentAyahIdx), true);
+        return;
+      }
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+      } else {
+        audioEl.pause();
+      }
+    }
+
+    audioEl.addEventListener("play", updatePlayPauseLabel);
+    audioEl.addEventListener("pause", updatePlayPauseLabel);
 
     function clearWordHighlight() {
       if (currentWordEl) {
@@ -245,7 +402,7 @@
 
         const transDiv = document.createElement("div");
         transDiv.className = "translation-text";
-        transDiv.textContent = item.transText;
+        transDiv.textContent = item.transText || "Hiikni yeroo kanatti hin argamne.";
 
         card.appendChild(header);
         card.appendChild(arabicDiv);
@@ -260,6 +417,7 @@
 
     function loadAyahSource(aIdx, autoPlay = true) {
       if (aIdx < 0 || aIdx >= ayahsData.length) return;
+      const wasPlaying = !audioEl.paused;
       currentAyahIdx = aIdx;
       const item = ayahsData[aIdx];
       if (nowRecitingLabelEl) {
@@ -268,10 +426,11 @@
       if (item.audio && audioEl.src !== item.audio) {
         audioEl.src = item.audio;
       }
-      highlightWord(aIdx, 0, autoPlay);
-      if (autoPlay && item.audio) {
+      highlightWord(aIdx, 0, autoPlay || wasPlaying);
+      if ((autoPlay || wasPlaying) && item.audio) {
         audioEl.play().catch(() => {});
       }
+      updatePlayPauseLabel();
     }
 
     function playAyahAt(aIdx, ratio = 0) {
@@ -308,14 +467,17 @@
         loadAyahSource(currentAyahIdx + 1, true);
       } else {
         clearWordHighlight();
+        updatePlayPauseLabel();
         if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Juz xumurameera ✓";
       }
     });
 
-    async function fetchJuzVerses() {
+    async function fetchJuzVerses(qariEdition = activeQari, preserveIndex = false) {
+      const keepIdx = preserveIndex && currentAyahIdx >= 0 ? currentAyahIdx : 0;
+      const shouldResume = preserveIndex && !audioEl.paused;
       try {
         const [arRes, trRes] = await Promise.all([
-          fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/ar.alafasy`),
+          fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${qariEdition}`),
           fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${TRANS_EDITION}`)
         ]);
         const arJson = await arRes.json();
@@ -323,12 +485,35 @@
         const arAyahs = arJson?.data?.ayahs || [];
         const trAyahs = trJson?.data?.ayahs || [];
         renderAyahs(arAyahs, trAyahs);
+        if (preserveIndex && arAyahs.length > 0) {
+          loadAyahSource(Math.min(keepIdx, arAyahs.length - 1), shouldResume);
+        }
       } catch (err) {
         ayahContainerEl.innerHTML = `<div class="card">Aayaa fe'uu irratti rakkoon uumame: ${err.message}</div>`;
       }
     }
 
-    window.addEventListener("DOMContentLoaded", fetchJuzVerses);
+    function changeQari(qariEdition) {
+      activeQari = qariEdition || "ar.alafasy";
+      try {
+        localStorage.setItem(QARI_STORAGE_KEY, activeQari);
+      } catch (e) {}
+      fetchJuzVerses(activeQari, true);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        const savedZoom = parseFloat(localStorage.getItem(ZOOM_STORAGE_KEY) || "1");
+        if (!isNaN(savedZoom)) applyZoom(savedZoom);
+        const savedQari = localStorage.getItem(QARI_STORAGE_KEY);
+        if (savedQari && qariSelectEl) {
+          activeQari = savedQari;
+          qariSelectEl.value = savedQari;
+        }
+      } catch (e) {}
+      updatePlayPauseLabel();
+      fetchJuzVerses(activeQari, false);
+    });
   </script>
 </body>
 </html>
