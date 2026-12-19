@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="{{ ui_lang }}" dir="{{ t.dir }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ t.app_title }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 14px; transition: background 0.2s ease, color 0.2s ease; }
+    body.dark-mode { background: #0f172a; color: #e2e8f0; }
+
+    /* Beautiful Glassmorphism Auto-Entering Cover Overlay */
+    .cover-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(22, 163, 74, 0.32), transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(2, 132, 199, 0.34), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(234, 88, 12, 0.28), transparent 50%),
+        linear-gradient(135deg, #0b192c 0%, #102a24 52%, #181c32 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 1;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .cover-overlay.hiding {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .cover-overlay.hidden-done {
+      display: none;
+    }
+
+    .cover-glass-card {
+      width: 100%;
+      max-width: 780px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      border-radius: 24px;
+      padding: 28px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cover-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .cover-chip {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .chip-green { background: rgba(22, 163, 74, 0.38); color: #dcfce7; }
+    .chip-blue  { background: rgba(2, 132, 199, 0.38); color: #e0f2fe; }
+    .chip-white { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .chip-orange{ background: rgba(234, 88, 12, 0.42); color: #ffedd5; }
+
+    .cover-bismillah {
+      font-size: clamp(1.5rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      color: #fde68a;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      line-height: 1.5;
+    }
+    .cover-title {
+      font-size: clamp(1.45rem, 3vw, 2.15rem);
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+    }
+    .cover-subtitle {
+      font-size: clamp(0.92rem, 1.5vw, 1.08rem);
+      color: rgba(248, 250, 252, 0.9);
+      max-width: 620px;
+      margin: 0 auto;
+      line-height: 1.55;
+    }
+
+    .cover-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 2px;
+    }
+    @media (max-width: 620px) {
+      .cover-highlights { grid-template-columns: 1fr; }
+      .cover-glass-card { padding: 22px 18px; border-radius: 18px; }
+    }
+    .cover-mini-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .cover-mini-box strong {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 3px;
+    }
+    .cover-mini-box span {
+      font-size: 0.74rem;
+      color: rgba(241, 245, 249, 0.85);
+    }
+
+    .cover-progress-wrap {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .cover-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e 0%, #38bdf8 55%, #fb923c 100%);
+      transition: width 0.08s linear;
+    }
+
+    .cover-footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .cover-auto-msg {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .cover-enter-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: linear-gradient(135deg, #16a34a 0%, #ea580c 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Main System Layout */
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .top-bar-card, .section-card { background: #f8fafc; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); border: 1px solid #cbd5e1; }
+    body.dark-mode .top-bar-card, body.dark-mode .section-card { background: #1e293b; border-color: #334155; }
+
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: #2f5d3a; }
+    body.dark-mode .brand-title { color: #6ee7b7; }
+    .brand-sub { font-size: 0.82rem; color: #475569; margin-top: 2px; }
+    body.dark-mode .brand-sub { color: #cbd5e1; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn { border: none; border-radius: 8px; padding: 7px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-green { background: #16a34a; color: #ffffff; }
+    .btn-blue  { background: #0284c7; color: #ffffff; }
+    .btn-orange{ background: #ea580c; color: #ffffff; }
+    .btn-slate { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
+    body.dark-mode .btn-slate { background: #334155; color: #f8fafc; border-color: #475569; }
+    select.lang-select { background: #eef2f6; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    body.dark-mode select.lang-select { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
+    .stat-box { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px; padding: 11px 12px; }
+    body.dark-mode .stat-box { background: #0f172a; border-color: #334155; }
+    .stat-label { font-size: 0.72rem; font-weight: 700; color: #475569; }
+    body.dark-mode .stat-label { color: #94a3b8; }
+    .stat-val { font-size: 1.25rem; font-weight: 900; margin-top: 3px; color: #1e293b; }
+    body.dark-mode .stat-val { color: #f8fafc; }
+
+    .section-heading { font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: #1e293b; }
+    body.dark-mode .section-heading { color: #f8fafc; }
+
+    .juz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .juz-card { text-decoration: none; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 5px; transition: transform 0.15s ease, border-color 0.15s ease; }
+    body.dark-mode .juz-card { background: #0f172a; border-color: #334155; }
+    .juz-card:hover { transform: translateY(-2px); border-color: #0284c7; }
+    .juz-num-title { font-size: 0.98rem; font-weight: 800; color: #16a34a; }
+    body.dark-mode .juz-num-title { color: #4ade80; }
+    .juz-sub { font-size: 0.74rem; color: #475569; font-weight: 600; }
+    body.dark-mode .juz-sub { color: #cbd5e1; }
+  </style>
+</head>
+<body class="{% if theme == 'dark' %}dark-mode{% endif %}">
+
+  <!-- Auto-Entering Glassmorphism Cover -->
+  <div id="systemCover" class="cover-overlay" role="dialog" aria-label="{{ t.app_title }}">
+    <div class="cover-glass-card">
+      <div class="cover-pill-row">
+        <span class="cover-chip chip-green">● {{ t.app_title }}</span>
+        <span class="cover-chip chip-blue">30 Juz • 114 Surah</span>
+        <span class="cover-chip chip-white">{{ ui_lang | upper }}</span>
+        <span class="cover-chip chip-orange">Live Audio + Mushaf</span>
+      </div>
+
+      <div class="cover-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <div class="cover-title">{{ t.app_title }}</div>
+      <div class="cover-subtitle">
+        Sirna Hifz fi Muraja'aa Qur'aanaa kan sagalee *live*, barreeffama Arabaa *highlight* ta'u, hiika afaanota garagaraa, fi daangaa Juz 1–30 qabu.
+      </div>
+
+      <div class="cover-highlights">
+        <div class="cover-mini-box" style="border-color: rgba(74, 222, 128, 0.45);">
+          <strong style="color:#86efac;">● Juz 1–30 Exact Bounds</strong>
+          <span>Bakka Juzichi jalqabuu fi dhumatu sirriitti eega.</span>
+        </div>
+        <div class="cover-mini-box" style="border-color: rgba(56, 189, 248, 0.45);">
+          <strong style="color:#7dd3fc;">● Live Sync &amp; Scroll</strong>
+          <span>Sagaleen, barreeffamni Arabaa, fi hiikni wal-faana deemu.</span>
+        </div>
+        <div class="cover-mini-box" style="border-color: rgba(251, 146, 60, 0.45);">
+          <strong style="color:#fdba74;">● Multi-Language &amp; TV/Mobile</strong>
+          <span>Afaan Oromoo, Amharic, English, Somali, Arabic.</span>
+        </div>
+      </div>
+
+      <div class="cover-progress-wrap">
+        <div id="coverProgressBar" class="cover-progress-bar"></div>
+      </div>
+
+      <div class="cover-footer-row">
+        <span id="coverCountdownText" class="cover-auto-msg">Ofumaan gara fuula sirnaatti seenaa jira...</span>
+        <button class="cover-enter-btn" type="button" onclick="enterMainSystemNow()">→ Amma Seeni</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="top-bar-card">
+      <div class="top-bar">
+        <div>
+          <div class="brand-title">{{ t.app_title }}</div>
+          <div class="brand-sub">{{ t.juz }} 1 – 30 • {{ t.surahs_word }} 1 – 114</div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-orange" type="button" onclick="replayCover()">✦ Cover</button>
+
+          <form method="POST" action="{{ url_for('toggle_theme') }}">
+            <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
+            <button class="btn btn-slate" type="submit">
+              {% if theme == 'dark' %}{{ t.theme_light }}{% else %}{{ t.theme_dark }}{% endif %}
+            </button>
+          </form>
+
+          <form method="POST" action="{{ url_for('set_lang') }}" style="display:flex;align-items:center;gap:5px;">
+            <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
+            <button class="btn btn-blue" type="submit">{{ t.lang_label }}</button>
+            <select class="lang-select" name="lang_code" onchange="this.form.submit()">
+              <option value="om" {% if ui_lang == 'om' %}selected{% endif %}>Afaan Oromoo</option>
+              <option value="am" {% if ui_lang == 'am' %}selected{% endif %}>አማርኛ</option>
+              <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>English</option>
+              <option value="so" {% if ui_lang == 'so' %}selected{% endif %}>Soomaali</option>
+              <option value="ar" {% if ui_lang == 'ar' %}selected{% endif %}>العربية</option>
+            </select>
+          </form>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">{{ t.status_done }}</div>
+          <div class="stat-val" style="color:#16a34a;">{{ done_count }} / 114</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">{{ t.status_started }}</div>
+          <div class="stat-val" style="color:#ea580c;">{{ started_count }}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">{{ t.murajaah }}</div>
+          <div class="stat-val" style="color:#0284c7;">{{ total_murajaah }}x</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">{{ t.juz }}</div>
+          <div class="stat-val">30 Juz</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-heading">{{ t.juz }} (1 – 30)</div>
+      <div class="juz-grid">
+        {% for j in range(1, 31) %}
+        <a class="juz-card" href="{{ url_for('juz_page', juz_num=j) }}">
+          <div class="juz-num-title">{{ t.juz }} {{ j }}</div>
+          <div class="juz-sub">{{ t.surahs_in_juz }} {{ j }} →</div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const coverEl = document.getElementById("systemCover");
+    const progressBarEl = document.getElementById("coverProgressBar");
+    const countdownTextEl = document.getElementById("coverCountdownText");
+
+    const AUTO_ENTER_DURATION_MS = 2400;
+    let coverTimerId = null;
+    let progressIntervalId = null;
+    let enteredMain = false;
+
+    function clearCoverTimers() {
+      if (coverTimerId) clearTimeout(coverTimerId);
+      if (progressIntervalId) clearInterval(progressIntervalId);
+      coverTimerId = null;
+      progressIntervalId = null;
+    }
+
+    function enterMainSystemNow() {
+      if (enteredMain) return;
+      enteredMain = true;
+      clearCoverTimers();
+      if (progressBarEl) progressBarEl.style.width = "100%";
+      if (coverEl) {
+        coverEl.classList.add("hiding");
+        setTimeout(() => {
+          coverEl.classList.add("hidden-done");
+        }, 620);
+      }
+    }
+
+    function startAutoEnterCover() {
+      clearCoverTimers();
+      enteredMain = false;
+      if (!coverEl) return;
+      coverEl.classList.remove("hidden-done", "hiding");
+      if (progressBarEl) progressBarEl.style.width = "0%";
+
+      const startTime = Date.now();
+      progressIntervalId = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const pct = Math.min(100, Math.round((elapsed / AUTO_ENTER_DURATION_MS) * 100));
+        if (progressBarEl) progressBarEl.style.width = `${pct}%`;
+        const secLeft = Math.max(0.1, ((AUTO_ENTER_DURATION_MS - elapsed) / 1000)).toFixed(1);
+        if (countdownTextEl && !enteredMain) {
+          countdownTextEl.textContent = `Ofumaan gara fuula sirnaatti seenaa jira (${secLeft}s)...`;
+        }
+      }, 80);
+
+      coverTimerId = setTimeout(() => {
+        enterMainSystemNow();
+      }, AUTO_ENTER_DURATION_MS);
+    }
+
+    function replayCover() {
+      startAutoEnterCover();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      startAutoEnterCover();
+    });
+  </script>
+</body>
+</html>
