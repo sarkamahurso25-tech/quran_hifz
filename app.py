@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
 
@@ -531,6 +532,7 @@ def index():
     trans_lang = get_trans_lang()
 
     conn = get_db()
+    ensure_surah_progress_table()
     all_rows = conn.execute("SELECT * FROM surah_progress ORDER BY surah_num ASC").fetchall()
     db_map = {r["surah_num"]: dict(r) for r in all_rows}
     total = len(all_rows)
@@ -579,6 +581,7 @@ def juz_page(juz_num):
     trans_lang = get_trans_lang()
 
     conn = get_db()
+    ensure_surah_progress_table()
     all_rows = conn.execute("SELECT * FROM surah_progress ORDER BY surah_num ASC").fetchall()
     db_map = {r["surah_num"]: dict(r) for r in all_rows}
     juz_surahs = get_juz_surahs_enriched(juz_num, db_map)
@@ -682,6 +685,29 @@ def manifest():
 def favicon():
     return ("", 204)
 
+
+
+def ensure_surah_progress_table():
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS surah_progress (
+                surah_num INTEGER PRIMARY KEY,
+                status TEXT DEFAULT 'Haaraa',
+                murajaah_count INTEGER DEFAULT 0,
+                updated_at TEXT
+            )
+        """)
+        for s_num in range(1, 115):
+            conn.execute(
+                "INSERT OR IGNORE INTO surah_progress (surah_num, status, murajaah_count) VALUES (?, 'Haaraa', 0)",
+                (s_num,)
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+ensure_surah_progress_table()
 
 if __name__ == "__main__":
     init_db()
