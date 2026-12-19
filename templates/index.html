@@ -21,6 +21,7 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
+      overflow-y: auto;
       background:
         radial-gradient(circle at 15% 20%, rgba(22, 163, 74, 0.32), transparent 45%),
         radial-gradient(circle at 85% 25%, rgba(2, 132, 199, 0.34), transparent 45%),
@@ -48,13 +49,13 @@
       -webkit-backdrop-filter: blur(18px);
       border: 1.5px solid rgba(255, 255, 255, 0.32);
       border-radius: 24px;
-      padding: 28px 26px;
+      padding: 26px 24px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       color: #ffffff;
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 15px;
     }
 
     .cover-icon-badge {
@@ -92,6 +93,34 @@
     .chip-white { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
     .chip-orange{ background: rgba(234, 88, 12, 0.42); color: #ffedd5; }
 
+    .cover-lang-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .cover-lang-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cover-lang-btn.active {
+      background: linear-gradient(135deg, #16a34a 0%, #0284c7 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
     .cover-bismillah {
       font-size: clamp(1.5rem, 3.2vw, 2.35rem);
       font-weight: 800;
@@ -106,9 +135,9 @@
       letter-spacing: -0.3px;
     }
     .cover-subtitle {
-      font-size: clamp(0.92rem, 1.5vw, 1.08rem);
-      color: rgba(248, 250, 252, 0.9);
-      max-width: 620px;
+      font-size: clamp(0.92rem, 1.5vw, 1.06rem);
+      color: rgba(248, 250, 252, 0.92);
+      max-width: 640px;
       margin: 0 auto;
       line-height: 1.55;
     }
@@ -121,14 +150,14 @@
     }
     @media (max-width: 620px) {
       .cover-highlights { grid-template-columns: 1fr; }
-      .cover-glass-card { padding: 22px 18px; border-radius: 18px; }
+      .cover-glass-card { padding: 20px 16px; border-radius: 18px; }
     }
     .cover-mini-box {
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 14px;
       padding: 10px 12px;
-      text-align: left;
+      text-align: start;
     }
     .cover-mini-box strong {
       display: block;
@@ -137,7 +166,7 @@
     }
     .cover-mini-box span {
       font-size: 0.74rem;
-      color: rgba(241, 245, 249, 0.85);
+      color: rgba(241, 245, 249, 0.88);
     }
 
     .cover-progress-wrap {
@@ -263,36 +292,42 @@
 </head>
 <body class="{% if theme == 'dark' %}dark-mode{% endif %}">
 
-  <!-- Auto-Entering Glassmorphism Cover -->
+  <!-- Auto-Entering Glassmorphism Cover with Full Selected-Language Localization -->
   <div id="systemCover" class="cover-overlay" role="dialog" aria-label="{{ t.app_title }}">
-    <div class="cover-glass-card">
+    <div id="coverGlassCard" class="cover-glass-card">
       <div class="cover-icon-badge" aria-hidden="true">ق</div>
 
+      <div class="cover-lang-switcher" role="group" aria-label="Language selector">
+        <button type="button" class="cover-lang-btn {% if ui_lang == 'om' %}active{% endif %}" data-lang="om" onclick="selectCoverLanguage('om')">Afaan Oromoo</button>
+        <button type="button" class="cover-lang-btn {% if ui_lang == 'am' %}active{% endif %}" data-lang="am" onclick="selectCoverLanguage('am')">አማርኛ</button>
+        <button type="button" class="cover-lang-btn {% if ui_lang == 'en' %}active{% endif %}" data-lang="en" onclick="selectCoverLanguage('en')">English</button>
+        <button type="button" class="cover-lang-btn {% if ui_lang == 'so' %}active{% endif %}" data-lang="so" onclick="selectCoverLanguage('so')">Soomaali</button>
+        <button type="button" class="cover-lang-btn {% if ui_lang == 'ar' %}active{% endif %}" data-lang="ar" onclick="selectCoverLanguage('ar')">العربية</button>
+      </div>
+
       <div class="cover-pill-row">
-        <span class="cover-chip chip-green">● {{ t.app_title }}</span>
-        <span class="cover-chip chip-blue">30 Juz • 114 Surah</span>
-        <span class="cover-chip chip-white">{{ ui_lang | upper }}</span>
-        <span class="cover-chip chip-orange">Live Audio + Mushaf</span>
+        <span id="coverChipApp" class="cover-chip chip-green">● {{ t.app_title }}</span>
+        <span id="coverChipJuz" class="cover-chip chip-blue">30 Juz • 114 Surah</span>
+        <span id="coverChipLang" class="cover-chip chip-white">{{ ui_lang | upper }}</span>
+        <span id="coverChipAudio" class="cover-chip chip-orange">Live Audio + Mushaf</span>
       </div>
 
       <div class="cover-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-      <div class="cover-title">{{ t.app_title }}</div>
-      <div class="cover-subtitle">
-        Sirna Hifz fi Muraja'aa Qur'aanaa kan sagalee *live*, barreeffama Arabaa *highlight* ta'u, hiika afaanota garagaraa, fi daangaa Juz 1–30 qabu.
-      </div>
+      <div id="coverTitle" class="cover-title">{{ t.app_title }}</div>
+      <div id="coverSubtitle" class="cover-subtitle"></div>
 
       <div class="cover-highlights">
         <div class="cover-mini-box" style="border-color: rgba(74, 222, 128, 0.45);">
-          <strong style="color:#86efac;">● Juz 1–30 Exact Bounds</strong>
-          <span>Bakka Juzichi jalqabuu fi dhumatu sirriitti eega.</span>
+          <strong id="coverBox1Title" style="color:#86efac;"></strong>
+          <span id="coverBox1Desc"></span>
         </div>
         <div class="cover-mini-box" style="border-color: rgba(56, 189, 248, 0.45);">
-          <strong style="color:#7dd3fc;">● Live Sync &amp; Scroll</strong>
-          <span>Sagaleen, barreeffamni Arabaa, fi hiikni wal-faana deemu.</span>
+          <strong id="coverBox2Title" style="color:#7dd3fc;"></strong>
+          <span id="coverBox2Desc"></span>
         </div>
         <div class="cover-mini-box" style="border-color: rgba(251, 146, 60, 0.45);">
-          <strong style="color:#fdba74;">● Multi-Language &amp; TV/Mobile</strong>
-          <span>Afaan Oromoo, Amharic, English, Somali, Arabic.</span>
+          <strong id="coverBox3Title" style="color:#fdba74;"></strong>
+          <span id="coverBox3Desc"></span>
         </div>
       </div>
 
@@ -301,8 +336,8 @@
       </div>
 
       <div class="cover-footer-row">
-        <span id="coverCountdownText" class="cover-auto-msg">Ofumaan gara fuula sirnaatti seenaa jira...</span>
-        <button class="cover-enter-btn" type="button" onclick="enterMainSystemNow()">→ Amma Seeni</button>
+        <span id="coverCountdownText" class="cover-auto-msg"></span>
+        <button id="coverEnterBtn" class="cover-enter-btn" type="button" onclick="enterMainSystemNow()"></button>
       </div>
     </div>
   </div>
@@ -329,10 +364,10 @@
             </button>
           </form>
 
-          <form method="POST" action="{{ url_for('set_lang') }}" style="display:flex;align-items:center;gap:5px;">
+          <form id="mainLangForm" method="POST" action="{{ url_for('set_lang') }}" style="display:flex;align-items:center;gap:5px;">
             <input type="hidden" name="next_url" value="{{ url_for('index') }}" />
             <button class="btn btn-blue" type="submit">{{ t.lang_label }}</button>
-            <select class="lang-select" name="lang_code" onchange="this.form.submit()">
+            <select id="mainLangSelect" class="lang-select" name="lang_code" onchange="this.form.submit()">
               <option value="om" {% if ui_lang == 'om' %}selected{% endif %}>Afaan Oromoo</option>
               <option value="am" {% if ui_lang == 'am' %}selected{% endif %}>አማርኛ</option>
               <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>English</option>
@@ -382,18 +417,167 @@
   </div>
 
   <script>
+    const SERVER_UI_LANG = {{ ui_lang | tojson }};
+    const SERVER_APP_TITLE = {{ t.app_title | tojson }};
+
+    const COVER_I18N = {
+      om: {
+        dir: "ltr",
+        badgeJuz: "Juz 30 • Suuraa 114",
+        badgeAudio: "Sagalee Live + Mushaf",
+        title: SERVER_APP_TITLE || "Qur'aan Hifz fi Muraja'ah",
+        subtitle: "Sirna Hifz fi Muraja'aa Qur'aanaa kan sagalee live, barreeffama Arabaa highlight ta'u, hiika afaanota garagaraa, fi daangaa Juz 1–30 qabu.",
+        b1t: "● Daangaa Juz 1–30 Sirrii",
+        b1d: "Bakka Juzichi jalqabuu fi dhumatu sirriitti eega.",
+        b2t: "● Wal-Qabsiisa Sagalee & Scroll",
+        b2d: "Sagaleen, barreeffamni Arabaa, fi hiikni wal-faana deemu.",
+        b3t: "● Afaanota Hedduu & Mobile/TV",
+        b3d: "Afaan Oromoo, Amaariffaa, Ingiliffaa, Sumaalii, Arabiffaa.",
+        autoMsg: (sec) => `Ofumaan gara fuula sirnaatti seenaa jira (${sec}s)...`,
+        enterBtn: "→ Amma Seeni"
+      },
+      am: {
+        dir: "ltr",
+        badgeJuz: "30 ጁዝ • 114 ሱራ",
+        badgeAudio: "ቀጥታ ድምጽ + ሙስሃፍ",
+        title: SERVER_APP_TITLE || "የቁርአን ሂፍዝ እና ሙራጃአ መተግበሪያ",
+        subtitle: "የቀጥታ ድምጽ ማዳመጥ፣ የአረብኛ ጽሁፍ ማድመቅ እና ማሸብለል፣ የበርካታ ቋንቋዎች ትርጉም እና የጁዝ 1–30 ወሰን ያለው የቁርአን ሂፍዝ መተግበሪያ።",
+        b1t: "● ትክክለኛ የጁዝ 1–30 ወሰን",
+        b1d: "እያንዳንዱ ጁዝ የሚጀምርበትን እና የሚያበቃበትን ቦታ በትክክል ይይዛል።",
+        b2t: "● የድምጽ እና የጽሁፍ ቅንጅት",
+        b2d: "ድምጽ፣ የአረብኛ ጽሁፍ እና ትርጉም አብረው ይከታተላሉ።",
+        b3t: "● የበርካታ ቋንቋዎች ድጋፍ",
+        b3d: "አፋን ኦሮሞ፣ አማርኛ፣ እንግሊዝኛ፣ ሱማሊኛ፣ አረብኛ።",
+        autoMsg: (sec) => `በራስ-ሰር ወደ ዋናው ገጽ በመግባት ላይ (${sec}s)...`,
+        enterBtn: "→ አሁን ይግቡ"
+      },
+      en: {
+        dir: "ltr",
+        badgeJuz: "30 Juz • 114 Surahs",
+        badgeAudio: "Live Audio + Mushaf",
+        title: SERVER_APP_TITLE || "Quran Hifz & Muraja'ah",
+        subtitle: "A Quran memorization and revision platform with live recitation audio, synchronized Arabic text highlighting and scrolling, multi-language translations, and Juz 1–30 boundaries.",
+        b1t: "● Exact Juz 1–30 Bounds",
+        b1d: "Accurately tracks where each Juz begins and ends.",
+        b2t: "● Live Sync & Scroll",
+        b2d: "Audio, Arabic text, and translation stay synchronized.",
+        b3t: "● Multi-Language & Responsive",
+        b3d: "Afaan Oromoo, Amharic, English, Somali, Arabic.",
+        autoMsg: (sec) => `Automatically entering the system (${sec}s)...`,
+        enterBtn: "→ Enter Now"
+      },
+      so: {
+        dir: "ltr",
+        badgeJuz: "30 Juz • 114 Suuradood",
+        badgeAudio: "Cod Toos ah + Musxaf",
+        title: SERVER_APP_TITLE || "Barnaamijka Xifdinta iyo Muraajacada Qur'aanka",
+        subtitle: "Barnaamij xifdin iyo muraajaco oo leh akhris cod toos ah, iftiin iyo galka qoraalka Carabiga ah, tarjumaado luuqado badan, iyo xuduudaha Juz 1–30.",
+        b1t: "● Xuduudaha Juz 1–30",
+        b1d: "Wuxuu si sax ah u ilaaliyaa halka Juz kastaa ka bilaabmo kuna dhammaado.",
+        b2t: "● Is-waafajin Cod & Qoraal",
+        b2d: "Codka, qoraalka Carabiga, iyo tarjumaaddu si wadajir ah ayay u socdaan.",
+        b3t: "● Luuqado Badan & Mobile/TV",
+        b3d: "Afaan Oromoo, Amxaari, Ingiriisi, Soomaali, Carabi.",
+        autoMsg: (sec) => `Si toos ah ayuu u galayaa bogga nidaamka (${sec}s)...`,
+        enterBtn: "→ Hadda Gal"
+      },
+      ar: {
+        dir: "rtl",
+        badgeJuz: "٣٠ جزء • ١١٤ سورة",
+        badgeAudio: "تلاوة مباشرة + مصحف",
+        title: SERVER_APP_TITLE || "منصة حفظ ومراجعة القرآن الكريم",
+        subtitle: "منصة لحفظ ومراجعة القرآن الكريم مع تلاوة صوتية مباشرة، وتظليل وتمرير متزامن للنص العربي، وترجمات متعددة اللغات، وحدود الأجزاء من ١ إلى ٣٠.",
+        b1t: "● حدود الأجزاء ١–٣٠ بدقة",
+        b1d: "يضبط بدقة بداية كل جزء ونهايته.",
+        b2t: "● تزامن الصوت والنص والترجمة",
+        b2d: "يتحرك الصوت والنص العربي والترجمة بتناسق مباشر.",
+        b3t: "● متعدد اللغات ومتجاوب",
+        b3d: "الأورومو، الأمهرية، الإنجليزية، الصومالية، العربية.",
+        autoMsg: (sec) => `جاري الدخول تلقائياً إلى النظام (${sec}s)...`,
+        enterBtn: "← ادخل الآن"
+      }
+    };
+
     const coverEl = document.getElementById("systemCover");
+    const coverGlassCardEl = document.getElementById("coverGlassCard");
     const progressBarEl = document.getElementById("coverProgressBar");
     const countdownTextEl = document.getElementById("coverCountdownText");
     const installTipBarEl = document.getElementById("installTipBar");
     const installTipTextEl = document.getElementById("installTipText");
     const installAppLinkEl = document.getElementById("installAppLink");
+    const mainLangSelectEl = document.getElementById("mainLangSelect");
+    const mainLangFormEl = document.getElementById("mainLangForm");
 
+    let activeCoverLang = COVER_I18N[SERVER_UI_LANG] ? SERVER_UI_LANG : "om";
     const AUTO_ENTER_DURATION_MS = 20000;
     let coverTimerId = null;
     let progressIntervalId = null;
     let enteredMain = false;
     let deferredInstallPrompt = null;
+
+    function applyCoverLanguageTexts(langCode, remainingSec = 20.0) {
+      const code = COVER_I18N[langCode] ? langCode : "om";
+      activeCoverLang = code;
+      const pack = COVER_I18N[code];
+
+      if (coverGlassCardEl) {
+        coverGlassCardEl.setAttribute("dir", pack.dir);
+      }
+
+      document.querySelectorAll(".cover-lang-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === code);
+      });
+
+      const chipApp = document.getElementById("coverChipApp");
+      const chipJuz = document.getElementById("coverChipJuz");
+      const chipLang = document.getElementById("coverChipLang");
+      const chipAudio = document.getElementById("coverChipAudio");
+      const titleEl = document.getElementById("coverTitle");
+      const subEl = document.getElementById("coverSubtitle");
+      const b1t = document.getElementById("coverBox1Title");
+      const b1d = document.getElementById("coverBox1Desc");
+      const b2t = document.getElementById("coverBox2Title");
+      const b2d = document.getElementById("coverBox2Desc");
+      const b3t = document.getElementById("coverBox3Title");
+      const b3d = document.getElementById("coverBox3Desc");
+      const enterBtn = document.getElementById("coverEnterBtn");
+
+      if (chipApp) chipApp.textContent = `● ${pack.title}`;
+      if (chipJuz) chipJuz.textContent = pack.badgeJuz;
+      if (chipLang) chipLang.textContent = code.toUpperCase();
+      if (chipAudio) chipAudio.textContent = pack.badgeAudio;
+      if (titleEl) titleEl.textContent = pack.title;
+      if (subEl) subEl.textContent = pack.subtitle;
+      if (b1t) b1t.textContent = pack.b1t;
+      if (b1d) b1d.textContent = pack.b1d;
+      if (b2t) b2t.textContent = pack.b2t;
+      if (b2d) b2d.textContent = pack.b2d;
+      if (b3t) b3t.textContent = pack.b3t;
+      if (b3d) b3d.textContent = pack.b3d;
+      if (enterBtn) enterBtn.textContent = pack.enterBtn;
+      if (countdownTextEl && !enteredMain) {
+        countdownTextEl.textContent = pack.autoMsg(remainingSec);
+      }
+    }
+
+    function selectCoverLanguage(langCode) {
+      if (!COVER_I18N[langCode]) return;
+      applyCoverLanguageTexts(langCode);
+
+      // Persist selected language in session if it differs from server language
+      if (langCode !== SERVER_UI_LANG && mainLangSelectEl && mainLangFormEl) {
+        mainLangSelectEl.value = langCode;
+        fetch(mainLangFormEl.action, {
+          method: "POST",
+          body: new URLSearchParams(new FormData(mainLangFormEl)),
+          credentials: "same-origin"
+        }).then(() => {
+          window.location.reload();
+        }).catch(() => {
+          mainLangFormEl.submit();
+        });
+      }
+    }
 
     function clearCoverTimers() {
       if (coverTimerId) clearTimeout(coverTimerId);
@@ -418,6 +602,7 @@
     function startAutoEnterCover() {
       clearCoverTimers();
       enteredMain = false;
+      applyCoverLanguageTexts(activeCoverLang, (AUTO_ENTER_DURATION_MS / 1000).toFixed(1));
       if (!coverEl) return;
       coverEl.classList.remove("hidden-done", "hiding");
       if (progressBarEl) progressBarEl.style.width = "0%";
@@ -429,9 +614,10 @@
         if (progressBarEl) progressBarEl.style.width = `${pct}%`;
         const secLeft = Math.max(0.1, ((AUTO_ENTER_DURATION_MS - elapsed) / 1000)).toFixed(1);
         if (countdownTextEl && !enteredMain) {
-          countdownTextEl.textContent = `Ofumaan gara fuula sirnaatti seenaa jira (${secLeft}s)...`;
+          const pack = COVER_I18N[activeCoverLang] || COVER_I18N.om;
+          countdownTextEl.textContent = pack.autoMsg(secLeft);
         }
-      }, 80);
+      }, 100);
 
       coverTimerId = setTimeout(() => {
         enterMainSystemNow();
@@ -475,7 +661,7 @@
       }
       toggleInstallTip(
         true,
-        'Browser keessatti menu (⋮ ykn share) cuqaasuun "Install app" ykn "Add to Home screen" filadhu. (HTTPS/Render irratti prompt ofiin ni ka\'a.)'
+        'Browser keessatti menu (⋮ ykn share) cuqaasuun "Install app" ykn "Add to Home screen" filadhu.'
       );
     }
 
@@ -485,6 +671,7 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      applyCoverLanguageTexts(activeCoverLang, (AUTO_ENTER_DURATION_MS / 1000).toFixed(1));
       startAutoEnterCover();
     });
   </script>
