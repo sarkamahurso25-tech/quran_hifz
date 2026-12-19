@@ -93,6 +93,24 @@
     }
     body.dark-mode .zoom-readout { color: #38bdf8; }
 
+    .juz-start-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(2, 132, 199, 0.1);
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    body.dark-mode .juz-start-banner {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
     .player-panel { display: flex; flex-direction: column; gap: 10px; }
     .player-meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
     .live-badge {
@@ -122,6 +140,15 @@
     }
     body.dark-mode .ayah-card { background: #0f172a; border-color: #334155; }
 
+    .ayah-card.bismillah-card {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%);
+      border-color: #16a34a;
+    }
+    body.dark-mode .ayah-card.bismillah-card {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.14) 0%, rgba(2, 132, 199, 0.14) 100%);
+      border-color: #4ade80;
+    }
+
     .ayah-card.active-ayah {
       border-color: #0284c7;
       box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.22);
@@ -149,6 +176,10 @@
       color: #0f172a;
     }
     body.dark-mode .arabic-ayah-text { color: #f8fafc; }
+
+    .bismillah-card .arabic-ayah-text {
+      text-align: center;
+    }
 
     .q-word {
       position: relative;
@@ -245,6 +276,11 @@
         </div>
       </div>
 
+      <div id="juzStartBanner" class="juz-start-banner">
+        <span id="juzStartModeText">Jalqaba Juz {{ juz_num }} qopheessaa jira...</span>
+        <button id="juzStartPlayBtn" type="button" class="btn-sm btn-blue" onclick="playJuzOpening()">▶ Jalqaba Juz Qara'i</button>
+      </div>
+
       <div class="player-meta-row">
         <span id="nowRecitingLabel">Juz {{ juz_num }} — Qophii sagalee qopheessaa jira...</span>
         <span id="wordPointerBadge" class="live-badge">Jecha: —</span>
@@ -262,12 +298,16 @@
     const UI_LANG = {{ ui_lang | tojson }};
     const ZOOM_STORAGE_KEY = "quran_hifz_juz_zoom";
     const QARI_STORAGE_KEY = "quran_hifz_qari_edition";
+    const BISMILLAH_ARABIC = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+    const BISMILLAH_AUDIO = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3";
 
     const ayahContainerEl = document.getElementById("ayahContainer");
     const audioEl = document.getElementById("quranAudio");
     const playPauseBtnEl = document.getElementById("playPauseBtn");
     const qariSelectEl = document.getElementById("qariSelect");
     const zoomReadoutEl = document.getElementById("zoomReadout");
+    const juzStartModeTextEl = document.getElementById("juzStartModeText");
+    const juzStartPlayBtnEl = document.getElementById("juzStartPlayBtn");
     const nowRecitingLabelEl = document.getElementById("nowRecitingLabel");
     const wordPointerBadgeEl = document.getElementById("wordPointerBadge");
 
@@ -278,6 +318,14 @@
       so: "so.abduh",
       ar: "ar.muyassar"
     }[UI_LANG] || "en.sahih";
+
+    const BISMILLAH_TRANS = {
+      om: "Maqaa Rabbii (Allah) akkaan mararfataa fi rahmata godhaa ta'een jalqaba.",
+      am: "በአላህ ስም እጅግ በጣም ሩኅሩህ በጣም አዛኝ በሆነው።",
+      en: "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+      so: "Magaca Eebbe ee naxariista guud iyo mid gaar ahba naxariista.",
+      ar: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+    }[UI_LANG] || "In the name of Allah, the Entirely Merciful, the Especially Merciful.";
 
     let ayahsData = [];
     let currentAyahIdx = -1;
@@ -363,6 +411,12 @@
       }
     }
 
+    function playJuzOpening() {
+      if (ayahsData.length > 0) {
+        playAyahAt(0, 0);
+      }
+    }
+
     audioEl.addEventListener("play", () => {
       updatePlayPauseLabel();
       startWordSyncLoop();
@@ -399,8 +453,13 @@
         targetWord.classList.add("active-word");
         currentWordEl = targetWord;
 
+        const item = ayahsData[ayahIdx];
+        const tagText = item?.isBismillah
+          ? `Bismillah • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`
+          : `Aayaa ${item?.numberInSurah || (ayahIdx + 1)} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
+
         if (wordPointerBadgeEl) {
-          wordPointerBadgeEl.textContent = `Aayaa ${ayahsData[ayahIdx]?.numberInSurah || (ayahIdx + 1)} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
+          wordPointerBadgeEl.textContent = tagText;
         }
 
         if (shouldScroll) {
@@ -409,25 +468,70 @@
       }
     }
 
+    function buildEntriesWithBismillahOrAyah(arabicAyahs, transAyahs) {
+      const first = arabicAyahs[0];
+      const surahNum = first?.surah?.number || 0;
+      const surahName = first?.surah?.englishName || "";
+      const numInSurah = first?.numberInSurah || 1;
+
+      const entries = [];
+      const startsAtSurahBeginning = numInSurah === 1;
+      const isAtBaqarah2 = surahNum === 2 && numInSurah === 2;
+      const startsAtBismillah = startsAtSurahBeginning || isAtBaqarah2;
+
+      if (startsAtBismillah) {
+        if (juzStartModeTextEl) {
+          juzStartModeTextEl.textContent = `Juz ${JUZ_NUM} Bismillah irra jalqaba (${surahName} — Aayaa ${numInSurah})`;
+        }
+        if (juzStartPlayBtnEl) {
+          juzStartPlayBtnEl.textContent = "▶ Bismillah Qara'i";
+        }
+        entries.push({
+          isBismillah: true,
+          numberInSurah: 0,
+          surahName: surahName,
+          audio: BISMILLAH_AUDIO,
+          arabicText: BISMILLAH_ARABIC,
+          transText: BISMILLAH_TRANS
+        });
+      } else {
+        if (juzStartModeTextEl) {
+          juzStartModeTextEl.textContent = `Juz ${JUZ_NUM} Aayata irra jalqaba (${surahName} — Aayaa ${numInSurah})`;
+        }
+        if (juzStartPlayBtnEl) {
+          juzStartPlayBtnEl.textContent = `▶ Aayaa ${numInSurah} Qara'i`;
+        }
+      }
+
+      arabicAyahs.forEach((a, idx) => {
+        entries.push({
+          isBismillah: false,
+          numberInSurah: a.numberInSurah,
+          surahName: a.surah ? a.surah.englishName : "",
+          audio: a.audio || a.audioSecondary?.[0] || "",
+          arabicText: a.text || "",
+          transText: transAyahs[idx]?.text || ""
+        });
+      });
+
+      return entries;
+    }
+
     function renderAyahs(arabicAyahs, transAyahs) {
-      ayahsData = arabicAyahs.map((a, idx) => ({
-        index: idx,
-        numberInSurah: a.numberInSurah,
-        surahName: a.surah ? a.surah.englishName : "",
-        audio: a.audio || a.audioSecondary?.[0] || "",
-        arabicText: a.text || "",
-        transText: transAyahs[idx]?.text || ""
-      }));
+      ayahsData = buildEntriesWithBismillahOrAyah(arabicAyahs, transAyahs);
 
       ayahContainerEl.innerHTML = "";
       ayahsData.forEach((item, aIdx) => {
         const card = document.createElement("div");
-        card.className = "ayah-card";
+        card.className = item.isBismillah ? "ayah-card bismillah-card" : "ayah-card";
         card.dataset.ayahIdx = String(aIdx);
 
         const header = document.createElement("div");
         header.className = "ayah-header";
-        header.innerHTML = `<span>${item.surahName} — Aayaa ${item.numberInSurah}</span><button type="button" class="btn-sm btn-green" onclick="playAyahAt(${aIdx})">▶ Qara'i</button>`;
+        const titleLabel = item.isBismillah
+          ? `Bismillah (${item.surahName})`
+          : `${item.surahName} — Aayaa ${item.numberInSurah}`;
+        header.innerHTML = `<span>${titleLabel}</span><button type="button" class="btn-sm btn-green" onclick="playAyahAt(${aIdx})">▶ Qara'i</button>`;
 
         const arabicDiv = document.createElement("div");
         arabicDiv.className = "arabic-ayah-text";
@@ -466,7 +570,9 @@
       currentAyahIdx = aIdx;
       const item = ayahsData[aIdx];
       if (nowRecitingLabelEl) {
-        nowRecitingLabelEl.textContent = `${item.surahName} — Aayaa ${item.numberInSurah} (Juz ${JUZ_NUM})`;
+        nowRecitingLabelEl.textContent = item.isBismillah
+          ? `Bismillah — ${item.surahName} (Juz ${JUZ_NUM})`
+          : `${item.surahName} — Aayaa ${item.numberInSurah} (Juz ${JUZ_NUM})`;
       }
       if (item.audio && audioEl.src !== item.audio) {
         audioEl.src = item.audio;
@@ -542,7 +648,7 @@
         const trAyahs = trJson?.data?.ayahs || [];
         renderAyahs(arAyahs, trAyahs);
         if (preserveIndex && arAyahs.length > 0) {
-          loadAyahSource(Math.min(keepIdx, arAyahs.length - 1), shouldResume);
+          loadAyahSource(Math.min(keepIdx, ayahsData.length - 1), shouldResume);
         }
       } catch (err) {
         ayahContainerEl.innerHTML = `<div class="card">Aayaa fe'uu irratti rakkoon uumame: ${err.message}</div>`;
