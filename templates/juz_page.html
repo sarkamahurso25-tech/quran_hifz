@@ -26,8 +26,8 @@
     .btn-sm {
       border: none;
       border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 0.76rem;
+      padding: 6px 10px;
+      font-size: 0.74rem;
       font-weight: 800;
       cursor: pointer;
       text-decoration: none;
@@ -35,6 +35,7 @@
       align-items: center;
       gap: 4px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .btn-green { background: #16a34a; color: #ffffff; }
     .btn-blue  { background: #0284c7; color: #ffffff; }
@@ -46,44 +47,37 @@
     .control-box {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 12px;
+      gap: 8px;
+      padding: 10px 12px;
       border-radius: 12px;
       background: #eef2f6;
       border: 1px solid #cbd5e1;
     }
     body.dark-mode .control-box { background: #091522; border-color: #1b344a; }
 
-    .control-row {
+    /* Single-Row Bar for Core Controls */
+    .single-row-controls {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .control-group {
-      display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
     }
-    .pill-tag {
-      background: #0284c7;
-      color: #ffffff;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
-    }
+    .single-row-controls::-webkit-scrollbar { display: none; }
+
     select.qari-select {
       background: #ffffff;
       color: #0f172a;
       border: 1px solid #94a3b8;
       border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
+      padding: 5px 8px;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
+      flex-shrink: 0;
+      max-width: 150px;
     }
     body.dark-mode select.qari-select {
       background: #102438;
@@ -91,20 +85,33 @@
       border-color: #2b4c6b;
     }
 
-    .auto-next-label {
+    .auto-next-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.78rem;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 0.72rem;
       font-weight: 800;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+    body.dark-mode .auto-next-pill {
+      background: #102438;
+      border-color: #2b4c6b;
+      color: #e2e8f0;
+    }
+
     .zoom-readout {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      min-width: 44px;
+      min-width: 38px;
       text-align: center;
       color: #0284c7;
+      flex-shrink: 0;
     }
     body.dark-mode .zoom-readout { color: #38bdf8; }
 
@@ -112,7 +119,6 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      padding-top: 4px;
     }
     .surah-tab-btn {
       border: 1px solid #cbd5e1;
@@ -374,40 +380,30 @@
 
     <div class="card">
       <div class="control-box">
-        <div class="control-row">
-          <div class="control-group">
-            <span class="pill-tag">Qaarii</span>
-            <select id="qariSelect" class="qari-select" onchange="changeQari(this.value)">
-              <option value="ar.alafasy" selected>Mishary Alafasy</option>
-              <option value="ar.aliabdullahjaber">Ali Jabir (Ali Jaber)</option>
-              <option value="ar.shuraym">Saud Al-Shuraim</option>
-              <option value="ar.abdulbasitmurattal">Abdul Basit (Murattal)</option>
-              <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
-              <option value="ar.sudais">Abdur-Rahman As-Sudais (Sudeysi)</option>
-              <option value="ar.minshawi">Mohamed Siddiq Al-Minshawi</option>
-            </select>
-          </div>
+        <!-- Single Row: Qaarii + Play + Stop + Auto-next + Zoom (A-, %, A+, Reset) -->
+        <div class="single-row-controls">
+          <select id="qariSelect" class="qari-select" aria-label="Qaarii" onchange="changeQari(this.value)">
+            <option value="ar.alafasy" selected>Mishary Alafasy</option>
+            <option value="ar.aliabdullahjaber">Ali Jabir (Ali Jaber)</option>
+            <option value="ar.shuraym">Saud Al-Shuraim</option>
+            <option value="ar.abdulbasitmurattal">Abdul Basit (Murattal)</option>
+            <option value="ar.husary">Mahmoud Khalil Al-Husary</option>
+            <option value="ar.sudais">Abdur-Rahman As-Sudais</option>
+            <option value="ar.minshawi">Mohamed Siddiq Al-Minshawi</option>
+          </select>
 
-          <div class="control-group">
-            <span class="pill-tag" style="background:#ea580c;">Zoom</span>
-            <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(-0.1)">A-</button>
-            <span id="zoomReadout" class="zoom-readout">100%</span>
-            <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(0.1)">A+</button>
-            <button type="button" class="btn-sm btn-orange" onclick="resetZoom()">Reset</button>
-          </div>
-        </div>
+          <button id="playPauseBtn" type="button" class="btn-sm btn-green" onclick="togglePlayPause()">▶ Play</button>
+          <button id="stopBtn" type="button" class="btn-sm btn-red" onclick="stopPlayback()">■ Stop</button>
 
-        <div class="control-row">
-          <div class="control-group">
-            <button id="playPauseBtn" type="button" class="btn-sm btn-green" onclick="togglePlayPause()">▶ Play</button>
-            <button id="stopBtn" type="button" class="btn-sm btn-red" onclick="stopPlayback()">■ Stop</button>
-            <label class="auto-next-label">
-              <input id="autoNextCheckbox" type="checkbox" checked />
-              <span>Auto-next Ayah</span>
-            </label>
-          </div>
+          <label class="auto-next-pill">
+            <input id="autoNextCheckbox" type="checkbox" checked />
+            <span>Auto</span>
+          </label>
 
-          <button id="openingActionBtn" type="button" class="btn-sm btn-blue" onclick="playOpeningEntry()">▶ Jalqaba Suuraa</button>
+          <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(-0.1)">A-</button>
+          <span id="zoomReadout" class="zoom-readout">100%</span>
+          <button type="button" class="btn-sm btn-slate" onclick="adjustZoom(0.1)">A+</button>
+          <button type="button" class="btn-sm btn-orange" onclick="resetZoom()">Reset</button>
         </div>
 
         <div id="surahTabsStrip" class="surah-tabs-strip"></div>
@@ -466,7 +462,6 @@
     const qariSelectEl = document.getElementById("qariSelect");
     const zoomReadoutEl = document.getElementById("zoomReadout");
     const autoNextCheckboxEl = document.getElementById("autoNextCheckbox");
-    const openingActionBtnEl = document.getElementById("openingActionBtn");
     const liveStatusLabelEl = document.getElementById("liveStatusLabel");
     const wordPointerBadgeEl = document.getElementById("wordPointerBadge");
     const transAyahTitleEl = document.getElementById("transAyahTitle");
@@ -555,7 +550,6 @@
       const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
       const wIdx = Math.min(wordCount - 1, Math.floor(progress * wordCount));
 
-      // Move translation pointer (▲) along the active ayah translation
       if (transMovingLineEl) {
         const pct = Math.max(8, Math.min(92, Math.round((wIdx / Math.max(1, wordCount - 1)) * 84 + 8)));
         transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
@@ -600,13 +594,6 @@
       clearWordHighlight();
       updatePlayPauseLabel();
       if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Jecha: —";
-    }
-
-    function playOpeningEntry() {
-      const group = surahGroups[activeSurahGroupIdx];
-      if (group && group.entries.length > 0) {
-        selectAndPlay(0, true, 0);
-      }
     }
 
     function playCurrentEntry() {
@@ -783,13 +770,6 @@
       clearWordHighlight();
       mushafContinuousEl.innerHTML = "";
 
-      const firstEntry = group.entries[0];
-      if (openingActionBtnEl) {
-        openingActionBtnEl.textContent = firstEntry?.isBismillah
-          ? "▶ Bismillah Qara'i"
-          : `▶ Aayaa ${group.firstNumInSurah} Qara'i`;
-      }
-
       group.entries.forEach((item, eIdx) => {
         const seg = document.createElement(item.isBismillah ? "div" : "span");
         seg.className = item.isBismillah ? "ayah-segment bismillah-segment" : "ayah-segment";
@@ -887,7 +867,6 @@
       if (shouldAutoNext && currentIdx + 1 < group.entries.length) {
         loadEntry(currentIdx + 1, true);
       } else if (shouldAutoNext && activeSurahGroupIdx + 1 < surahGroups.length) {
-        // Move to next surah in its own window
         switchSurahWindow(activeSurahGroupIdx + 1, 0, true);
       } else {
         clearWordHighlight();
