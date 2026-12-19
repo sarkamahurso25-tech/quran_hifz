@@ -663,15 +663,15 @@ def manifest():
         "theme_color": "#16a34a",
         "icons": [
             {
-                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23g)'/%3E%3Crect x='18' y='18' width='156' height='156' rx='32' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='3'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-size='76' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E",
+                "src": "/icon-192.png",
                 "sizes": "192x192",
-                "type": "image/svg+xml",
+                "type": "image/png",
                 "purpose": "any maskable"
             },
             {
                 "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2316a34a'/%3E%3Cstop offset='55%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%23ea580c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='46' y='46' width='420' height='420' rx='84' fill='rgba(255,255,255,0.16)' stroke='rgba(255,255,255,0.45)' stroke-width='8'/%3E%3Ctext x='256' y='315' text-anchor='middle' font-size='205' font-family='serif' fill='%23ffffff'%3E%D9%82%3C/text%3E%3C/svg%3E",
                 "sizes": "512x512",
-                "type": "image/svg+xml",
+                "type": "image/png",
                 "purpose": "any maskable"
             }
         ]
@@ -708,6 +708,30 @@ def ensure_surah_progress_table():
         conn.close()
 
 ensure_surah_progress_table()
+
+
+def _build_simple_png(size):
+    import zlib, struct
+    w = h = size
+    raw = bytearray()
+    for _ in range(h):
+        raw.append(0)
+        for _ in range(w):
+            raw.extend((22, 163, 74, 255))
+    def chunk(tag, data):
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+    ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    idat = zlib.compress(bytes(raw), level=6)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+
+@app.route("/icon-192.png")
+def icon_192():
+    return app.response_class(_build_simple_png(192), mimetype="image/png")
+
+@app.route("/icon-512.png")
+def icon_512():
+    return app.response_class(_build_simple_png(512), mimetype="image/png")
+
 
 if __name__ == "__main__":
     init_db()
