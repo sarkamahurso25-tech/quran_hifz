@@ -322,6 +322,7 @@
     let isAdvancingNext = false;
     let endGraceTimer = null;
     let bgCacheTimer = null;
+    let loadSeqToken = 0;
 
     function clearEndGraceTimer() {
       if (endGraceTimer) {
@@ -457,6 +458,7 @@
       if (p && typeof p.catch === "function") {
         p.catch((err) => {
           if (err && err.name === "AbortError") return;
+          isAdvancingNext = false;
         });
       }
     }
@@ -466,6 +468,7 @@
       if (autoNextCheckboxEl && !autoNextCheckboxEl.checked) {
         autoNextCheckboxEl.checked = true;
       }
+      isAdvancingNext = false;
       if (!audioEl.src) {
         selectAndPlayGlobal(Math.max(0, currentGlobalIdx), true, 0);
         return;
@@ -482,11 +485,13 @@
     function playAllContinuous() {
       if (!flatEntries.length) return;
       if (autoNextCheckboxEl) autoNextCheckboxEl.checked = true;
+      isAdvancingNext = false;
       selectAndPlayGlobal(0, true, 0);
     }
 
     function stopPlayback() {
       clearEndGraceTimer();
+      loadSeqToken += 1;
       autoPlayAfterSourceSwitch = false;
       isAdvancingNext = false;
       audioEl.pause();
@@ -498,11 +503,15 @@
 
     function loadAudioForEntry(item, shouldPlay) {
       clearEndGraceTimer();
+      const myToken = ++loadSeqToken;
       activeAudioCandidates = item.audioCandidates || [];
       activeAudioCandidateIdx = 0;
       autoPlayAfterSourceSwitch = Boolean(shouldPlay);
 
-      if (!activeAudioCandidates.length) return;
+      if (!activeAudioCandidates.length) {
+        isAdvancingNext = false;
+        return;
+      }
 
       const primarySrc = activeAudioCandidates[0];
       audioEl.pause();
@@ -510,15 +519,14 @@
       audioEl.load();
 
       if (shouldPlay) {
-        const startWhenReady = () => {
-          if (!autoPlayAfterSourceSwitch) return;
+        const triggerPlay = () => {
+          if (myToken !== loadSeqToken || !autoPlayAfterSourceSwitch) return;
           safePlayAudio();
         };
         if (audioEl.readyState >= 3) {
-          startWhenReady();
+          setTimeout(triggerPlay, 0);
         } else {
-          audioEl.addEventListener("canplay", startWhenReady, { once: true });
-          audioEl.addEventListener("loadeddata", startWhenReady, { once: true });
+          audioEl.addEventListener("canplay", triggerPlay, { once: true });
         }
       }
 
@@ -526,23 +534,35 @@
     }
 
     audioEl.addEventListener("error", () => {
-      if (!audioEl.getAttribute("src")) return;
+      if (!audioEl.getAttribute("src")) {
+        isAdvancingNext = false;
+        return;
+      }
       if (activeAudioCandidateIdx + 1 < activeAudioCandidates.length) {
         activeAudioCandidateIdx += 1;
         const nextCandidate = activeAudioCandidates[activeAudioCandidateIdx];
+        const myToken = ++loadSeqToken;
         audioEl.src = nextCandidate;
         audioEl.load();
         if (autoPlayAfterSourceSwitch) {
           audioEl.addEventListener("canplay", () => {
-            if (autoPlayAfterSourceSwitch) safePlayAudio();
+            if (myToken === loadSeqToken && autoPlayAfterSourceSwitch) {
+              safePlayAudio();
+            }
           }, { once: true });
         }
         scheduleBackgroundCache(nextCandidate);
+      } else {
+        isAdvancingNext = false;
       }
     });
 
     audioEl.addEventListener("play", () => {
       clearEndGraceTimer();
+      isAdvancingNext = false;
+      updatePlayPauseLabel();
+    });
+    audioEl.addEventListener("playing", () => {
       isAdvancingNext = false;
       updatePlayPauseLabel();
     });
@@ -711,7 +731,10 @@
     }
 
     function loadGlobalEntry(gIdx, autoPlay = true) {
-      if (gIdx < 0 || gIdx >= flatEntries.length) return;
+      if (gIdx < 0 || gIdx >= flatEntries.length) {
+        isAdvancingNext = false;
+        return;
+      }
 
       const wasPlaying = !audioEl.paused;
       const shouldPlayNow = autoPlay || wasPlaying;
@@ -731,6 +754,7 @@
     }
 
     function selectAndPlayGlobal(gIdx, shouldPlay = true, ratio = 0) {
+      isAdvancingNext = false;
       loadGlobalEntry(gIdx, false);
       const runSeek = () => {
         if (audioEl.duration && isFinite(audioEl.duration)) {
@@ -759,16 +783,17 @@
 
       const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
 
+      if (!shouldAutoNext || currentGlobalIdx + 1 >= flatEntries.length) {
+        isAdvancingNext = false;
+        clearWordHighlight();
+        updatePlayPauseLabel();
+        if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
+        return;
+      }
+
       endGraceTimer = setTimeout(() => {
-        if (shouldAutoNext && currentGlobalIdx + 1 < flatEntries.length) {
-          loadGlobalEntry(currentGlobalIdx + 1, true);
-        } else {
-          isAdvancingNext = false;
-          clearWordHighlight();
-          updatePlayPauseLabel();
-          if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
-        }
-      }, 120);
+        loadGlobalEntry(currentGlobalIdx + 1, true);
+      }, 90);
     });
 
     async function fetchWithOfflineCache(url, cacheName) {
@@ -868,6 +893,8 @@
 
     function changeQari(qariEdition) {
       clearEndGraceTimer();
+      loadSeqToken += 1;
+      isAdvancingNext = false;
       audioEl.pause();
       activeQari = qariEdition || "ar.alafasy";
       try { localStorage.setItem(QARI_STORAGE_KEY, activeQari); } catch (e) {}
