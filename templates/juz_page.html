@@ -210,7 +210,21 @@
     <div class="card">
       <div class="control-box">
         <div class="single-row-controls">
-          <select id="qariSelect" class="qari-select" aria-label="Qaarii" onchange="changeQari(this.value)">
+          <form method="POST" action="{{ url_for('set_trans_lang') }}"
+              style="display:inline-flex;align-items:center;gap:5px;">
+          <input type="hidden" name="next_url" value="{{ request.path }}">
+          <label for="translationLang" style="font-weight:700;">{{ t.trans_label }}:</label>
+          <select id="translationLang" name="trans_lang"
+                  class="qari-select" aria-label="{{ t.trans_label }}"
+                  onchange="this.form.submit()">
+            <option value="om" {% if trans_lang == 'om' %}selected{% endif %}>Afaan Oromoo</option>
+            <option value="am" {% if trans_lang == 'am' %}selected{% endif %}>አማርኛ</option>
+            <option value="en" {% if trans_lang == 'en' %}selected{% endif %}>English</option>
+            <option value="so" {% if trans_lang == 'so' %}selected{% endif %}>Soomaali</option>
+            <option value="ar" {% if trans_lang == 'ar' %}selected{% endif %}>العربية</option>
+          </select>
+        </form>
+        <select id="qariSelect" class="qari-select" aria-label="Qaarii" onchange="changeQari(this.value)">
             <option value="ar.alafasy" selected>Mishary Alafasy</option>
             <option value="ar.aliabdullahjaber">Ali Jabir (Ali Jaber)</option>
             <option value="ar.sudais">Sudeysi (As-Sudais)</option>
@@ -276,6 +290,7 @@
   <script>
     const JUZ_NUM = {{ juz_num }};
     const UI_LANG = {{ ui_lang | tojson }};
+    const TRANS_LANG = {{ trans_lang | tojson }};
     const ZOOM_STORAGE_KEY = "quran_hifz_juz_zoom";
     const QARI_STORAGE_KEY = "quran_hifz_qari_edition";
     const AUDIO_CACHE_NAME = "quran-hifz-audio-v1";
@@ -778,11 +793,25 @@
       const sNum = ayahObj?.surah?.number || 0;
       const aNum = ayahObj?.numberInSurah || 0;
       const key = `${sNum}:${aNum}`;
-      if (UI_LANG === "om") {
-        if (OROMO_KNOWN_TRANSLATIONS[key]) return OROMO_KNOWN_TRANSLATIONS[key];
-        return `Hiika Afaan Oromoo (${ayahObj?.surah?.englishName || "Suuraa"} — Aayaa ${aNum}).`;
+
+      // Hiika API irraa argame dursa fayyadami.
+      const apiText = String(apiTransObj?.text || "").trim();
+      if (apiText) return apiText;
+
+      // Afaan Oromoo: hiika harkaan mirkanaa'e akka fallback tursiisi.
+      if (TRANS_LANG === "om" && OROMO_KNOWN_TRANSLATIONS[key]) {
+        return OROMO_KNOWN_TRANSLATIONS[key];
       }
-      return apiTransObj?.text || "";
+
+      const missingMessages = {
+        om: "Hiikni Afaan Oromoo aayata kanaaf amma hin argamne.",
+        am: "ለዚህ አንቀጽ ትርጉም አልተገኘም።",
+        en: "Translation for this ayah is not available.",
+        so: "Tarjumaadda aayaddan lama helin.",
+        ar: "النص العربي الأصلي ظاهر أعلاه، ولا تتوفر ترجمة عربية منفصلة."
+      };
+
+      return missingMessages[TRANS_LANG] || "Translation unavailable.";
     }
 
     function buildSurahGroupsAndFlat(arabicAyahs, transAyahs, qariEdition) {
@@ -803,7 +832,12 @@
           surahName: g.surahName,
           audioCandidates: buildAudioCandidatesForAyah(qariEdition, a),
           arabicText: cleanArabicText(a.text || ""),
-          transText: resolveTranslationText(a, transAyahs[idx])
+          transText: resolveTranslationText(
+            a,
+            transAyahs instanceof Map
+              ? transAyahs.get(`${sNum}:${a.numberInSurah}`)
+              : transAyahs[idx]
+          )
         };
         g.entries.push(item);
         flat.push(item);
@@ -942,15 +976,66 @@
       return textList.length > 0 ? textList : audioList;
     }
 
-    async function fetchTranslationEdition(langCode) {
-      const edMap = { om: "om.rwwad", am: "am.sadiq", en: "en.sahih", so: "so.abduh", ar: "ar.muyassar" };
+    async function fetchTranslationEdition(langCode, arabicAyahs = []) {
+      if (langCode === "ar") return [];
+
+      // Hiikkaa Afaan Oromoo QuranEnc irraa fudhadhu.
+      if (langCode === "om") {
+        const translations = new Map();
+        const surahNumbers = [
+          ...new Set(
+            (arabicAyahs || [])
+              .map(a => Number(a?.surah?.number))
+              .filter(n => n > 0)
+          )
+        ];
+
+        await Promise.all(surahNumbers.map(async (surahNum) => {
+          const url = `https://quranenc.com/api/v1/translation/sura/oromo_rwwad/${surahNum}`;
+          try {
+            const resp = await fetchWithOfflineCache(
+              url,
+              "quran-hifz-translation-v2"
+            );
+            if (!resp) return;
+
+            const json = await resp.json();
+            if (!Array.isArray(json?.result)) return;
+
+            json.result.forEach(row => {
+              const sNum = Number(row.sura);
+              const aNum = Number(row.aya);
+              const text = String(row.translation || "").trim();
+
+              if (sNum > 0 && aNum > 0 && text) {
+                translations.set(`${sNum}:${aNum}`, { text });
+              }
+            });
+          } catch (e) {
+            console.warn("Oromo translation fetch failed:", surahNum, e);
+          }
+        }));
+
+        return translations;
+      }
+
+      // Hiikkaalee Afaan Amaaraa, Ingiliffaa fi Somaalee duraanii.
+      const edMap = { am: "am.sadiq", en: "en.sahih", so: "so.abduh" };
       const ed = edMap[langCode] || "en.sahih";
+
       try {
-        const resp = await fetchWithOfflineCache(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`, DATA_CACHE_NAME);
+        const resp = await fetchWithOfflineCache(
+          `https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`,
+          DATA_CACHE_NAME
+        );
         if (!resp) return [];
+
         const json = await resp.json();
-        if (json?.code === 200 && Array.isArray(json?.data?.ayahs)) return json.data.ayahs;
+        if (json?.code === 200 && Array.isArray(json?.data?.ayahs)) {
+          return json.data.ayahs;
+        }
       } catch (e) {}
+
       return [];
     }
 
@@ -959,10 +1044,16 @@
       const shouldResume = preservePosition && (isPlayingActive || !audioEl.paused);
 
       try {
-        const [arAyahs, trAyahs] = await Promise.all([
-          fetchArabicJuzWithAudio(qariEdition),
-          fetchTranslationEdition(UI_LANG)
-        ]);
+        const arPromise = fetchArabicJuzWithAudio(qariEdition);
+        const trPromise = TRANS_LANG === "om"
+          ? null
+          : fetchTranslationEdition(TRANS_LANG);
+
+        const arAyahs = await arPromise;
+        const trAyahs = TRANS_LANG === "om"
+          ? await fetchTranslationEdition(TRANS_LANG, arAyahs)
+          : await trPromise;
+
         const built = buildSurahGroupsAndFlat(arAyahs, trAyahs, qariEdition);
         surahGroups = built.groups;
         flatEntries = built.flat;
