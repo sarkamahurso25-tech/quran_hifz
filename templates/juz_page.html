@@ -253,7 +253,7 @@
     let activeAudioCandidates = [];
     let activeAudioCandidateIdx = 0;
     let autoPlayAfterSourceSwitch = false;
-    let activeObjectUrl = null;
+    let isAdvancingNext = false;
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -294,47 +294,33 @@
       return [...new Set(list.filter(Boolean))];
     }
 
-    async function fetchWithOfflineCache(url, cacheName) {
-      if ("caches" in window) {
-        try {
-          const cache = await caches.open(cacheName);
-          const cachedResp = await cache.match(url);
-          if (cachedResp) return cachedResp;
-          if (navigator.onLine) {
-            const netResp = await fetch(url);
-            if (netResp && netResp.ok) {
-              cache.put(url, netResp.clone()).catch(() => {});
-              return netResp;
-            }
+    async function cacheUrlInBackground(url) {
+      if (!url || !("caches" in window) || !navigator.onLine) return;
+      try {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        const existing = await cache.match(url);
+        if (!existing) {
+          const resp = await fetch(url);
+          if (resp && resp.ok) {
+            await cache.put(url, resp.clone());
           }
-          return null;
-        } catch (e) {}
-      }
-      if (!navigator.onLine) return null;
-      const resp = await fetch(url);
-      return resp.ok ? resp : null;
+        }
+      } catch (e) {}
     }
 
-    async function resolvePlayableSrcFromCandidates(candidates) {
-      for (const url of candidates) {
+    async function pickBestSrc(candidates) {
+      if ("caches" in window) {
         try {
-          const resp = await fetchWithOfflineCache(url, AUDIO_CACHE_NAME);
-          if (resp && resp.ok) {
-            const blob = await resp.blob();
-            if (blob && blob.size > 512) {
-              return URL.createObjectURL(blob);
+          const cache = await caches.open(AUDIO_CACHE_NAME);
+          for (const url of candidates) {
+            const cachedResp = await cache.match(url);
+            if (cachedResp && cachedResp.ok) {
+              return url;
             }
           }
         } catch (e) {}
       }
       return candidates[0] || "";
-    }
-
-    function prefetchNextEntryAudio(nextEntry) {
-      if (!nextEntry || !Array.isArray(nextEntry.audioCandidates) || !navigator.onLine) return;
-      const firstUrl = nextEntry.audioCandidates[0];
-      if (!firstUrl) return;
-      fetchWithOfflineCache(firstUrl, AUDIO_CACHE_NAME).catch(() => {});
     }
 
     function applyZoom(val) {
@@ -425,6 +411,7 @@
 
     function stopPlayback() {
       autoPlayAfterSourceSwitch = false;
+      isAdvancingNext = false;
       stopWordSyncLoop();
       audioEl.pause();
       audioEl.currentTime = 0;
@@ -441,22 +428,19 @@
     }
 
     async function loadAudioForEntry(item, shouldPlay) {
-      if (activeObjectUrl) {
-        URL.revokeObjectURL(activeObjectUrl);
-        activeObjectUrl = null;
-      }
       activeAudioCandidates = item.audioCandidates || [];
       activeAudioCandidateIdx = 0;
       autoPlayAfterSourceSwitch = Boolean(shouldPlay);
 
       if (!activeAudioCandidates.length) return;
 
-      const resolvedUrl = await resolvePlayableSrcFromCandidates(activeAudioCandidates);
-      if (resolvedUrl && resolvedUrl.startsWith("blob:")) {
-        activeObjectUrl = resolvedUrl;
-      }
-      audioEl.src = resolvedUrl || activeAudioCandidates[0];
+      const bestSrc = await pickBestSrc(activeAudioCandidates);
+      activeAudioCandidateIdx = Math.max(0, activeAudioCandidates.indexOf(bestSrc));
+      audioEl.src = bestSrc;
       audioEl.load();
+
+      cacheUrlInBackground(bestSrc);
+
       if (shouldPlay) {
         safePlayAudio();
       }
@@ -466,15 +450,26 @@
       if (!audioEl.getAttribute("src")) return;
       if (activeAudioCandidateIdx + 1 < activeAudioCandidates.length) {
         activeAudioCandidateIdx += 1;
-        audioEl.src = activeAudioCandidates[activeAudioCandidateIdx];
+        const nextCandidate = activeAudioCandidates[activeAudioCandidateIdx];
+        audioEl.src = nextCandidate;
         audioEl.load();
+        cacheUrlInBackground(nextCandidate);
         if (autoPlayAfterSourceSwitch) safePlayAudio();
       }
     });
 
-    audioEl.addEventListener("play", () => { updatePlayPauseLabel(); startWordSyncLoop(); });
-    audioEl.addEventListener("pause", () => { updatePlayPauseLabel(); stopWordSyncLoop(); });
-    audioEl.addEventListener("seeked", () => { syncWordToAudioPosition(true); });
+    audioEl.addEventListener("play", () => {
+      isAdvancingNext = false;
+      updatePlayPauseLabel();
+      startWordSyncLoop();
+    });
+    audioEl.addEventListener("pause", () => {
+      updatePlayPauseLabel();
+      stopWordSyncLoop();
+    });
+    audioEl.addEventListener("seeked", () => {
+      syncWordToAudioPosition(true);
+    });
 
     function clearWordHighlight() {
       if (currentWordEl) {
@@ -641,7 +636,9 @@
       loadAudioForEntry(item, shouldPlayNow);
 
       const nextItem = group.entries[eIdx + 1] || surahGroups[activeSurahGroupIdx + 1]?.entries?.[0];
-      prefetchNextEntryAudio(nextItem);
+      if (nextItem?.audioCandidates?.[0]) {
+        cacheUrlInBackground(nextItem.audioCandidates[0]);
+      }
 
       highlightWord(eIdx, 0, shouldPlayNow);
       updatePlayPauseLabel();
@@ -670,21 +667,49 @@
     audioEl.addEventListener("timeupdate", () => syncWordToAudioPosition(true));
 
     audioEl.addEventListener("ended", () => {
+      if (isAdvancingNext) return;
+      isAdvancingNext = true;
       stopWordSyncLoop();
+
       const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
       const group = surahGroups[activeSurahGroupIdx];
-      if (!group) return;
+      if (!group) {
+        isAdvancingNext = false;
+        return;
+      }
 
       if (shouldAutoNext && currentIdx + 1 < group.entries.length) {
         loadEntry(currentIdx + 1, true);
       } else if (shouldAutoNext && activeSurahGroupIdx + 1 < surahGroups.length) {
         switchSurahWindow(activeSurahGroupIdx + 1, 0, true);
       } else {
+        isAdvancingNext = false;
         clearWordHighlight();
         updatePlayPauseLabel();
         if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
       }
     });
+
+    async function fetchWithOfflineCache(url, cacheName) {
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open(cacheName);
+          const cachedResp = await cache.match(url);
+          if (cachedResp) return cachedResp;
+          if (navigator.onLine) {
+            const netResp = await fetch(url);
+            if (netResp && netResp.ok) {
+              cache.put(url, netResp.clone()).catch(() => {});
+              return netResp;
+            }
+          }
+          return null;
+        } catch (e) {}
+      }
+      if (!navigator.onLine) return null;
+      const resp = await fetch(url);
+      return resp.ok ? resp : null;
+    }
 
     async function fetchArabicJuzWithAudio(qariEdition) {
       const editionsToTry = [qariEdition, "ar.alafasy"];
