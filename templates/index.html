@@ -855,7 +855,18 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       applyCoverLanguageTexts(activeCoverLang, (AUTO_ENTER_DURATION_MS / 1000).toFixed(1));
-      if (consumeSkipCoverOnce()) {
+
+      let navigationType = "navigate";
+      try {
+        const nav = performance.getEntriesByType("navigation");
+        if (nav && nav.length) navigationType = nav[0].type;
+      } catch (e) {}
+
+      if (
+        consumeSkipCoverOnce() ||
+        navigationType === "reload" ||
+        navigationType === "back_forward"
+      ) {
         hideCoverImmediately();
       } else {
         startAutoEnterCover();
