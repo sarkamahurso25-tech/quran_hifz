@@ -323,6 +323,14 @@
     let activeAudioCandidateIdx = 0;
     let autoPlayAfterSourceSwitch = false;
     let isAdvancingNext = false;
+    let endGraceTimer = null;
+
+    function clearEndGraceTimer() {
+      if (endGraceTimer) {
+        clearTimeout(endGraceTimer);
+        endGraceTimer = null;
+      }
+    }
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -430,8 +438,10 @@
       }
     }
 
-    function syncWordToAudioPosition(shouldScroll = true) {
+    function syncWordToAudioPosition() {
       if (currentIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      const remaining = audioEl.duration - audioEl.currentTime;
+      const nearEnd = remaining <= 0.22;
       const group = surahGroups[activeSurahGroupIdx];
       const segEl = document.querySelector(`.ayah-segment[data-entry-idx="${currentIdx}"]`);
       const wordEls = segEl ? segEl.querySelectorAll(".q-word") : [];
@@ -444,7 +454,7 @@
         transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
       }
       if (group && group.entries[currentIdx]) {
-        highlightWord(currentIdx, wIdx, shouldScroll);
+        highlightWord(currentIdx, wIdx, !nearEnd);
       }
     }
 
@@ -452,7 +462,7 @@
       stopWordSyncLoop();
       const tick = () => {
         if (!audioEl.paused && !audioEl.ended) {
-          syncWordToAudioPosition(true);
+          syncWordToAudioPosition();
           syncRafId = requestAnimationFrame(tick);
         } else {
           syncRafId = null;
@@ -462,6 +472,8 @@
     }
 
     function safePlayAudio() {
+      audioEl.volume = 1.0;
+      audioEl.playbackRate = 1.0;
       const p = audioEl.play();
       if (p && typeof p.catch === "function") {
         p.catch((err) => {
@@ -487,6 +499,7 @@
     }
 
     function stopPlayback() {
+      clearEndGraceTimer();
       autoPlayAfterSourceSwitch = false;
       isAdvancingNext = false;
       stopWordSyncLoop();
@@ -505,6 +518,7 @@
     }
 
     async function loadAudioForEntry(item, shouldPlay) {
+      clearEndGraceTimer();
       activeAudioCandidates = item.audioCandidates || [];
       activeAudioCandidateIdx = 0;
       autoPlayAfterSourceSwitch = Boolean(shouldPlay);
@@ -536,6 +550,7 @@
     });
 
     audioEl.addEventListener("play", () => {
+      clearEndGraceTimer();
       isAdvancingNext = false;
       updatePlayPauseLabel();
       startWordSyncLoop();
@@ -545,7 +560,7 @@
       stopWordSyncLoop();
     });
     audioEl.addEventListener("seeked", () => {
-      syncWordToAudioPosition(true);
+      syncWordToAudioPosition();
     });
 
     function clearWordHighlight() {
@@ -745,12 +760,13 @@
       }
     }
 
-    audioEl.addEventListener("timeupdate", () => syncWordToAudioPosition(true));
+    audioEl.addEventListener("timeupdate", () => syncWordToAudioPosition());
 
     audioEl.addEventListener("ended", () => {
       if (isAdvancingNext) return;
       isAdvancingNext = true;
       stopWordSyncLoop();
+      clearEndGraceTimer();
 
       const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
       const group = surahGroups[activeSurahGroupIdx];
@@ -759,16 +775,18 @@
         return;
       }
 
-      if (shouldAutoNext && currentIdx + 1 < group.entries.length) {
-        loadEntry(currentIdx + 1, true);
-      } else if (shouldAutoNext && activeSurahGroupIdx + 1 < surahGroups.length) {
-        switchSurahWindow(activeSurahGroupIdx + 1, 0, true);
-      } else {
-        isAdvancingNext = false;
-        clearWordHighlight();
-        updatePlayPauseLabel();
-        if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
-      }
+      endGraceTimer = setTimeout(() => {
+        if (shouldAutoNext && currentIdx + 1 < group.entries.length) {
+          loadEntry(currentIdx + 1, true);
+        } else if (shouldAutoNext && activeSurahGroupIdx + 1 < surahGroups.length) {
+          switchSurahWindow(activeSurahGroupIdx + 1, 0, true);
+        } else {
+          isAdvancingNext = false;
+          clearWordHighlight();
+          updatePlayPauseLabel();
+          if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
+        }
+      }, 110);
     });
 
     async function fetchWithOfflineCache(url, cacheName) {
@@ -842,6 +860,7 @@
     }
 
     function changeQari(qariEdition) {
+      clearEndGraceTimer();
       stopWordSyncLoop();
       audioEl.pause();
       activeQari = qariEdition || "ar.alafasy";
