@@ -7,9 +7,7 @@
   <title>{{ t.juz }} {{ juz_num }} — {{ t.app_title }}</title>
   <link rel="manifest" href="/manifest.json" />
   <style>
-    :root {
-      --zoom-scale: 1;
-    }
+    :root { --zoom-scale: 1; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { min-height: 100vh; background: #dfe5ec; color: #1e293b; padding: 12px; transition: background 0.2s ease, color 0.2s ease; }
     body.dark-mode { background: #07121e; color: #e2e8f0; }
@@ -24,18 +22,9 @@
 
     .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .btn-sm {
-      border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      flex-shrink: 0;
+      border: none; border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; flex-shrink: 0;
     }
     .btn-green { background: #16a34a; color: #ffffff; }
     .btn-blue  { background: #0284c7; color: #ffffff; }
@@ -44,313 +33,97 @@
     .btn-slate { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
     body.dark-mode .btn-slate { background: #172a3d; color: #f8fafc; border-color: #2c4c6b; }
 
-    .control-box {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #eef2f6;
-      border: 1px solid #cbd5e1;
-    }
+    .control-box { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #eef2f6; border: 1px solid #cbd5e1; }
     body.dark-mode .control-box { background: #091522; border-color: #1b344a; }
 
-    .single-row-controls {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 2px;
-    }
+    .single-row-controls { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
     .single-row-controls::-webkit-scrollbar { display: none; }
 
     select.qari-select {
-      background: #ffffff;
-      color: #0f172a;
-      border: 1px solid #94a3b8;
-      border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-      max-width: 155px;
+      background: #ffffff; color: #0f172a; border: 1px solid #94a3b8; border-radius: 8px;
+      padding: 5px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer; flex-shrink: 0; max-width: 155px;
     }
-    body.dark-mode select.qari-select {
-      background: #102438;
-      color: #f8fafc;
-      border-color: #2b4c6b;
-    }
+    body.dark-mode select.qari-select { background: #102438; color: #f8fafc; border-color: #2b4c6b; }
 
     .auto-next-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 8px;
-      border-radius: 8px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      font-size: 0.72rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 8px;
+      background: #ffffff; border: 1px solid #cbd5e1; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
-    body.dark-mode .auto-next-pill {
-      background: #102438;
-      border-color: #2b4c6b;
-      color: #e2e8f0;
-    }
+    body.dark-mode .auto-next-pill { background: #102438; border-color: #2b4c6b; color: #e2e8f0; }
 
-    .zoom-readout {
-      font-size: 0.72rem;
-      font-weight: 800;
-      min-width: 38px;
-      text-align: center;
-      color: #0284c7;
-      flex-shrink: 0;
-    }
+    .zoom-readout { font-size: 0.72rem; font-weight: 800; min-width: 38px; text-align: center; color: #0284c7; flex-shrink: 0; }
     body.dark-mode .zoom-readout { color: #38bdf8; }
 
-    .surah-tabs-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .surah-tab-btn {
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #1e293b;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    body.dark-mode .surah-tab-btn {
-      background: #102438;
-      color: #e2e8f0;
-      border-color: #284663;
-    }
-    .surah-tab-btn.active {
-      background: #16a34a;
-      color: #ffffff;
-      border-color: #16a34a;
-    }
+    .surah-tabs-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .surah-tab-btn { border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; border-radius: 8px; padding: 5px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
+    body.dark-mode .surah-tab-btn { background: #102438; color: #e2e8f0; border-color: #284663; }
+    .surah-tab-btn.active { background: #16a34a; color: #ffffff; border-color: #16a34a; }
 
-    .live-status-line {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: #0284c7;
-    }
+    .live-status-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 800; color: #0284c7; }
     body.dark-mode .live-status-line { color: #38bdf8; }
 
     .word-badge {
-      background: rgba(22, 163, 74, 0.15);
-      color: #15803d;
-      border: 1px solid rgba(22, 163, 74, 0.35);
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 800;
+      background: rgba(22, 163, 74, 0.15); color: #15803d; border: 1px solid rgba(22, 163, 74, 0.35);
+      padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 800;
     }
-    body.dark-mode .word-badge {
-      background: rgba(74, 222, 128, 0.16);
-      color: #86efac;
-      border-color: rgba(74, 222, 128, 0.35);
-    }
+    body.dark-mode .word-badge { background: rgba(74, 222, 128, 0.16); color: #86efac; border-color: rgba(74, 222, 128, 0.35); }
 
     audio { width: 100%; height: 36px; border-radius: 8px; }
 
-    .mushaf-frame {
-      border: 1.5px solid #16a34a;
-      border-radius: 16px;
-      padding: 14px 16px;
-      background: #ffffff;
-    }
-    body.dark-mode .mushaf-frame {
-      background: #081726;
-      border-color: #22c55e;
-    }
+    .mushaf-frame { border: 1.5px solid #16a34a; border-radius: 16px; padding: 14px 16px; background: #ffffff; }
+    body.dark-mode .mushaf-frame { background: #081726; border-color: #22c55e; }
 
-    .mushaf-top-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid rgba(22, 163, 74, 0.25);
-      font-weight: 800;
-      font-size: 0.9rem;
-    }
-    .mushaf-ar-meta {
-      direction: rtl;
-      font-size: 1.05rem;
-      color: #16a34a;
-    }
+    .mushaf-top-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid rgba(22, 163, 74, 0.25); font-weight: 800; font-size: 0.9rem; }
+    .mushaf-ar-meta { direction: rtl; font-size: 1.05rem; color: #16a34a; }
     body.dark-mode .mushaf-ar-meta { color: #4ade80; }
 
     .mushaf-continuous-text {
-      direction: rtl;
-      text-align: right;
-      font-size: calc(clamp(1.35rem, 2.5vw, 2.05rem) * var(--zoom-scale));
-      line-height: 2.5;
-      font-weight: 700;
-      color: #0f172a;
-      max-height: 340px;
-      overflow-y: auto;
-      padding: 4px 6px 14px;
-      scroll-behavior: smooth;
+      direction: rtl; text-align: right; font-size: calc(clamp(1.35rem, 2.5vw, 2.05rem) * var(--zoom-scale));
+      line-height: 2.5; font-weight: 700; color: #0f172a; max-height: 340px; overflow-y: auto; padding: 4px 6px 14px; scroll-behavior: smooth;
     }
     body.dark-mode .mushaf-continuous-text { color: #f1f5f9; }
 
-    .ayah-segment {
-      display: inline;
-      border-radius: 10px;
-      padding: 2px 4px;
-      transition: background 0.18s ease;
-    }
-    .ayah-segment.active-segment {
-      background: rgba(22, 163, 74, 0.11);
-      box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.45);
-    }
-    body.dark-mode .ayah-segment.active-segment {
-      background: rgba(34, 197, 94, 0.14);
-      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45);
-    }
+    .ayah-segment { display: inline; border-radius: 10px; padding: 2px 4px; transition: background 0.18s ease; }
+    .ayah-segment.active-segment { background: rgba(22, 163, 74, 0.11); box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.45); }
+    body.dark-mode .ayah-segment.active-segment { background: rgba(34, 197, 94, 0.14); box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45); }
 
-    .q-word {
-      position: relative;
-      display: inline-block;
-      padding: 1px 6px;
-      margin: 0 2px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
-    }
-    .q-word:hover {
-      background: rgba(2, 132, 199, 0.16);
-    }
+    .q-word { position: relative; display: inline-block; padding: 1px 6px; margin: 0 2px; border-radius: 8px; cursor: pointer; transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease; }
+    .q-word:hover { background: rgba(2, 132, 199, 0.16); }
 
     .q-word.active-word {
       background: linear-gradient(135deg, rgba(22, 163, 74, 0.30) 0%, rgba(234, 88, 12, 0.30) 100%);
-      color: #065f46;
-      box-shadow: 0 3px 12px rgba(22, 163, 74, 0.3), inset 0 -2px 0 #ea580c;
-      transform: translateY(-2px);
+      color: #065f46; box-shadow: 0 3px 12px rgba(22, 163, 74, 0.3), inset 0 -2px 0 #ea580c; transform: translateY(-2px);
     }
     body.dark-mode .q-word.active-word {
       background: linear-gradient(135deg, rgba(34, 197, 94, 0.36) 0%, rgba(251, 146, 60, 0.36) 100%);
-      color: #fef08a;
-      box-shadow: 0 4px 14px rgba(251, 146, 60, 0.36), inset 0 -2px 0 #fb923c;
+      color: #fef08a; box-shadow: 0 4px 14px rgba(251, 146, 60, 0.36), inset 0 -2px 0 #fb923c;
     }
 
     .q-word.active-word::after {
-      content: "▲";
-      position: absolute;
-      left: 50%;
-      bottom: -15px;
-      transform: translateX(-50%);
-      font-size: 0.62rem;
-      line-height: 1;
-      color: #ea580c;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-      pointer-events: none;
+      content: "▲"; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
+      font-size: 0.62rem; line-height: 1; color: #ea580c; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); pointer-events: none;
     }
-    body.dark-mode .q-word.active-word::after {
-      color: #fb923c;
-    }
+    body.dark-mode .q-word.active-word::after { color: #fb923c; }
 
     .ayah-circle-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 1.45em;
-      height: 1.45em;
-      margin: 0 5px;
-      border-radius: 50%;
-      border: 1.5px solid #22c55e;
-      font-size: 0.68em;
-      font-weight: 800;
-      color: #16a34a;
-      vertical-align: middle;
-      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em;
+      margin: 0 5px; border-radius: 50%; border: 1.5px solid #22c55e; font-size: 0.68em; font-weight: 800;
+      color: #16a34a; vertical-align: middle; cursor: pointer;
     }
-    body.dark-mode .ayah-circle-num {
-      color: #4ade80;
-      border-color: #4ade80;
-    }
+    body.dark-mode .ayah-circle-num { color: #4ade80; border-color: #4ade80; }
 
-    .mushaf-bottom-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(148, 163, 184, 0.25);
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #64748b;
-    }
+    .mushaf-bottom-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.25); font-size: 0.82rem; font-weight: 700; color: #64748b; }
 
-    .translation-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      font-size: calc(0.95rem * var(--zoom-scale));
-      line-height: 1.65;
-    }
-    body.dark-mode .translation-box {
-      background: #0b1a29;
-      border-color: #1e3a52;
-      color: #e2e8f0;
-    }
-    .translation-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: #ea580c;
-    }
-    .trans-moving-line {
-      position: relative;
-      display: inline-block;
-      padding: 3px 8px 14px;
-      border-radius: 8px;
-      background: rgba(2, 132, 199, 0.12);
-      border-bottom: 2px solid #ea580c;
-      font-weight: 700;
-      transition: all 0.16s ease;
-    }
-    body.dark-mode .trans-moving-line {
-      background: rgba(56, 189, 248, 0.14);
-    }
+    .translation-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: calc(0.95rem * var(--zoom-scale)); line-height: 1.65; }
+    body.dark-mode .translation-box { background: #0b1a29; border-color: #1e3a52; color: #e2e8f0; }
+    .translation-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.8rem; font-weight: 800; color: #ea580c; }
+    .trans-moving-line { position: relative; display: inline-block; padding: 3px 8px 14px; border-radius: 8px; background: rgba(2, 132, 199, 0.12); border-bottom: 2px solid #ea580c; font-weight: 700; transition: all 0.16s ease; }
+    body.dark-mode .trans-moving-line { background: rgba(56, 189, 248, 0.14); }
     .trans-moving-line::after {
-      content: "▲";
-      position: absolute;
-      left: var(--trans-pointer-x, 50%);
-      bottom: 0px;
-      transform: translateX(-50%);
-      font-size: 0.65rem;
-      line-height: 1;
-      color: #ea580c;
-      transition: left 0.14s ease;
+      content: "▲"; position: absolute; left: var(--trans-pointer-x, 50%); bottom: 0px; transform: translateX(-50%);
+      font-size: 0.65rem; line-height: 1; color: #ea580c; transition: left 0.14s ease;
     }
-    body.dark-mode .trans-moving-line::after {
-      color: #fb923c;
-    }
+    body.dark-mode .trans-moving-line::after { color: #fb923c; }
   </style>
 </head>
 <body class="{% if theme == 'dark' %}dark-mode{% endif %}">
@@ -439,6 +212,8 @@
     const UI_LANG = {{ ui_lang | tojson }};
     const ZOOM_STORAGE_KEY = "quran_hifz_juz_zoom";
     const QARI_STORAGE_KEY = "quran_hifz_qari_edition";
+    const AUDIO_CACHE_NAME = "quran-hifz-audio-v1";
+    const DATA_CACHE_NAME = "quran-hifz-data-v1";
 
     const surahTabsStripEl = document.getElementById("surahTabsStrip");
     const mushafContinuousEl = document.getElementById("mushafContinuousText");
@@ -478,6 +253,7 @@
     let activeAudioCandidates = [];
     let activeAudioCandidateIdx = 0;
     let autoPlayAfterSourceSwitch = false;
+    let activeObjectUrl = null;
 
     function toIndicDigits(num) {
       return String(num).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -518,24 +294,58 @@
       return [...new Set(list.filter(Boolean))];
     }
 
+    async function fetchWithOfflineCache(url, cacheName) {
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open(cacheName);
+          const cachedResp = await cache.match(url);
+          if (cachedResp) return cachedResp;
+          if (navigator.onLine) {
+            const netResp = await fetch(url);
+            if (netResp && netResp.ok) {
+              cache.put(url, netResp.clone()).catch(() => {});
+              return netResp;
+            }
+          }
+          return null;
+        } catch (e) {}
+      }
+      if (!navigator.onLine) return null;
+      const resp = await fetch(url);
+      return resp.ok ? resp : null;
+    }
+
+    async function resolvePlayableSrcFromCandidates(candidates) {
+      for (const url of candidates) {
+        try {
+          const resp = await fetchWithOfflineCache(url, AUDIO_CACHE_NAME);
+          if (resp && resp.ok) {
+            const blob = await resp.blob();
+            if (blob && blob.size > 512) {
+              return URL.createObjectURL(blob);
+            }
+          }
+        } catch (e) {}
+      }
+      return candidates[0] || "";
+    }
+
+    function prefetchNextEntryAudio(nextEntry) {
+      if (!nextEntry || !Array.isArray(nextEntry.audioCandidates) || !navigator.onLine) return;
+      const firstUrl = nextEntry.audioCandidates[0];
+      if (!firstUrl) return;
+      fetchWithOfflineCache(firstUrl, AUDIO_CACHE_NAME).catch(() => {});
+    }
+
     function applyZoom(val) {
       currentZoom = Math.max(0.75, Math.min(1.65, Number(val.toFixed(2))));
       document.documentElement.style.setProperty("--zoom-scale", String(currentZoom));
-      if (zoomReadoutEl) {
-        zoomReadoutEl.textContent = `${Math.round(currentZoom * 100)}%`;
-      }
-      try {
-        localStorage.setItem(ZOOM_STORAGE_KEY, String(currentZoom));
-      } catch (e) {}
+      if (zoomReadoutEl) zoomReadoutEl.textContent = `${Math.round(currentZoom * 100)}%`;
+      try { localStorage.setItem(ZOOM_STORAGE_KEY, String(currentZoom)); } catch (e) {}
     }
 
-    function adjustZoom(delta) {
-      applyZoom(currentZoom + delta);
-    }
-
-    function resetZoom() {
-      applyZoom(1.0);
-    }
+    function adjustZoom(delta) { applyZoom(currentZoom + delta); }
+    function resetZoom() { applyZoom(1.0); }
 
     function updatePlayPauseLabel() {
       if (!playPauseBtnEl) return;
@@ -558,14 +368,11 @@
     }
 
     function syncWordToAudioPosition(shouldScroll = true) {
-      if (currentIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) {
-        return;
-      }
+      if (currentIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
       const group = surahGroups[activeSurahGroupIdx];
       const segEl = document.querySelector(`.ayah-segment[data-entry-idx="${currentIdx}"]`);
       const wordEls = segEl ? segEl.querySelectorAll(".q-word") : [];
       const wordCount = wordEls.length || 1;
-
       const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
       const wIdx = Math.min(wordCount - 1, Math.floor(progress * wordCount));
 
@@ -573,7 +380,6 @@
         const pct = Math.max(8, Math.min(92, Math.round((wIdx / Math.max(1, wordCount - 1)) * 84 + 8)));
         transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
       }
-
       if (group && group.entries[currentIdx]) {
         highlightWord(currentIdx, wIdx, shouldScroll);
       }
@@ -592,6 +398,15 @@
       syncRafId = requestAnimationFrame(tick);
     }
 
+    function safePlayAudio() {
+      const p = audioEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch((err) => {
+          if (err && err.name === "AbortError") return;
+        });
+      }
+    }
+
     function togglePlayPause() {
       const group = surahGroups[activeSurahGroupIdx];
       if (!group || !group.entries.length) return;
@@ -601,7 +416,7 @@
       }
       if (audioEl.paused) {
         autoPlayAfterSourceSwitch = true;
-        audioEl.play().catch(() => {});
+        safePlayAudio();
       } else {
         autoPlayAfterSourceSwitch = false;
         audioEl.pause();
@@ -625,15 +440,25 @@
       }
     }
 
-    function applyCurrentAudioCandidate(shouldPlay) {
-      if (!activeAudioCandidates.length || activeAudioCandidateIdx >= activeAudioCandidates.length) {
-        return;
+    async function loadAudioForEntry(item, shouldPlay) {
+      if (activeObjectUrl) {
+        URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = null;
       }
+      activeAudioCandidates = item.audioCandidates || [];
+      activeAudioCandidateIdx = 0;
       autoPlayAfterSourceSwitch = Boolean(shouldPlay);
-      audioEl.src = activeAudioCandidates[activeAudioCandidateIdx];
+
+      if (!activeAudioCandidates.length) return;
+
+      const resolvedUrl = await resolvePlayableSrcFromCandidates(activeAudioCandidates);
+      if (resolvedUrl && resolvedUrl.startsWith("blob:")) {
+        activeObjectUrl = resolvedUrl;
+      }
+      audioEl.src = resolvedUrl || activeAudioCandidates[0];
       audioEl.load();
       if (shouldPlay) {
-        audioEl.play().catch(() => {});
+        safePlayAudio();
       }
     }
 
@@ -641,21 +466,15 @@
       if (!audioEl.getAttribute("src")) return;
       if (activeAudioCandidateIdx + 1 < activeAudioCandidates.length) {
         activeAudioCandidateIdx += 1;
-        applyCurrentAudioCandidate(autoPlayAfterSourceSwitch);
+        audioEl.src = activeAudioCandidates[activeAudioCandidateIdx];
+        audioEl.load();
+        if (autoPlayAfterSourceSwitch) safePlayAudio();
       }
     });
 
-    audioEl.addEventListener("play", () => {
-      updatePlayPauseLabel();
-      startWordSyncLoop();
-    });
-    audioEl.addEventListener("pause", () => {
-      updatePlayPauseLabel();
-      stopWordSyncLoop();
-    });
-    audioEl.addEventListener("seeked", () => {
-      syncWordToAudioPosition(true);
-    });
+    audioEl.addEventListener("play", () => { updatePlayPauseLabel(); startWordSyncLoop(); });
+    audioEl.addEventListener("pause", () => { updatePlayPauseLabel(); stopWordSyncLoop(); });
+    audioEl.addEventListener("seeked", () => { syncWordToAudioPosition(true); });
 
     function clearWordHighlight() {
       if (currentWordEl) {
@@ -669,21 +488,14 @@
       const item = group?.entries?.[entryIdx];
       if (!item) return;
 
-      if (mushafSurahLeftEl && item.surahName) {
-        mushafSurahLeftEl.textContent = item.surahName;
-      }
-      if (mushafSurahBottomEl && item.surahName) {
-        mushafSurahBottomEl.textContent = item.surahName;
-      }
-      if (transAyahTitleEl) {
-        transAyahTitleEl.textContent = `${item.surahName} — Aayaa ${item.numberInSurah}`;
-      }
-      if (transMovingLineEl) {
-        transMovingLineEl.textContent = item.transText;
-      }
+      if (mushafSurahLeftEl && item.surahName) mushafSurahLeftEl.textContent = item.surahName;
+      if (mushafSurahBottomEl && item.surahName) mushafSurahBottomEl.textContent = item.surahName;
+      if (transAyahTitleEl) transAyahTitleEl.textContent = `${item.surahName} — Aayaa ${item.numberInSurah}`;
+      if (transMovingLineEl) transMovingLineEl.textContent = item.transText;
       if (liveStatusLabelEl) {
         const qariName = qariSelectEl?.options[qariSelectEl.selectedIndex]?.textContent || activeQari;
-        liveStatusLabelEl.textContent = `Live (${qariName}): ${item.surahName}, Aayata ${item.numberInSurah}`;
+        const modeTag = navigator.onLine ? "Online" : "Offline";
+        liveStatusLabelEl.textContent = `${modeTag} (${qariName}): ${item.surahName}, Aayata ${item.numberInSurah}`;
       }
     }
 
@@ -717,7 +529,6 @@
         if (wordPointerBadgeEl) {
           wordPointerBadgeEl.textContent = `Aayaa ${item.numberInSurah} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
         }
-
         if (shouldScroll) {
           targetWord.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
         }
@@ -728,11 +539,8 @@
       const sNum = ayahObj?.surah?.number || 0;
       const aNum = ayahObj?.numberInSurah || 0;
       const key = `${sNum}:${aNum}`;
-
       if (UI_LANG === "om") {
-        if (OROMO_KNOWN_TRANSLATIONS[key]) {
-          return OROMO_KNOWN_TRANSLATIONS[key];
-        }
+        if (OROMO_KNOWN_TRANSLATIONS[key]) return OROMO_KNOWN_TRANSLATIONS[key];
         return `Hiika Afaan Oromoo (${ayahObj?.surah?.englishName || "Suuraa"} — Aayaa ${aNum}).`;
       }
       return apiTransObj?.text || "";
@@ -743,12 +551,7 @@
       arabicAyahs.forEach((a, idx) => {
         const sNum = a.surah?.number || 0;
         if (!map.has(sNum)) {
-          map.set(sNum, {
-            surahNumber: sNum,
-            surahName: a.surah?.englishName || `Surah ${sNum}`,
-            arabicAyahs: [],
-            transAyahs: []
-          });
+          map.set(sNum, { surahNumber: sNum, surahName: a.surah?.englishName || `Surah ${sNum}`, arabicAyahs: [], transAyahs: [] });
         }
         const g = map.get(sNum);
         g.arabicAyahs.push(a);
@@ -764,14 +567,8 @@
           arabicText: a.text || "",
           transText: resolveTranslationText(a, g.transAyahs[idx])
         }));
-
-        groups.push({
-          surahNumber: g.surahNumber,
-          surahName: g.surahName,
-          entries: entries
-        });
+        groups.push({ surahNumber: g.surahNumber, surahName: g.surahName, entries });
       });
-
       return groups;
     }
 
@@ -783,9 +580,7 @@
         btn.type = "button";
         btn.className = idx === activeSurahGroupIdx ? "surah-tab-btn active" : "surah-tab-btn";
         btn.textContent = `${g.surahNumber}. ${g.surahName}`;
-        btn.addEventListener("click", () => {
-          switchSurahWindow(idx, 0, !audioEl.paused);
-        });
+        btn.addEventListener("click", () => switchSurahWindow(idx, 0, !audioEl.paused));
         surahTabsStripEl.appendChild(btn);
       });
     }
@@ -809,9 +604,7 @@
           span.className = "q-word";
           span.dataset.wIdx = String(wIdx);
           span.textContent = w;
-          span.addEventListener("click", () => {
-            selectAndPlay(eIdx, true, wIdx / Math.max(1, rawWords.length));
-          });
+          span.addEventListener("click", () => selectAndPlay(eIdx, true, wIdx / Math.max(1, rawWords.length)));
           seg.appendChild(span);
         });
 
@@ -819,9 +612,7 @@
         badge.className = "ayah-circle-num";
         badge.textContent = toIndicDigits(item.numberInSurah);
         badge.title = `Aayaa ${item.numberInSurah}`;
-        badge.addEventListener("click", () => {
-          selectAndPlay(eIdx, true, 0);
-        });
+        badge.addEventListener("click", () => selectAndPlay(eIdx, true, 0));
         seg.appendChild(badge);
 
         mushafContinuousEl.appendChild(seg);
@@ -847,12 +638,10 @@
       const item = group.entries[eIdx];
 
       updateTranslationPanel(eIdx);
+      loadAudioForEntry(item, shouldPlayNow);
 
-      activeAudioCandidates = item.audioCandidates || [];
-      activeAudioCandidateIdx = 0;
-      if (activeAudioCandidates.length > 0) {
-        applyCurrentAudioCandidate(shouldPlayNow);
-      }
+      const nextItem = group.entries[eIdx + 1] || surahGroups[activeSurahGroupIdx + 1]?.entries?.[0];
+      prefetchNextEntryAudio(nextItem);
 
       highlightWord(eIdx, 0, shouldPlayNow);
       updatePlayPauseLabel();
@@ -868,7 +657,7 @@
         highlightWord(eIdx, Math.floor(ratio * wordCount), true);
         if (shouldPlay) {
           autoPlayAfterSourceSwitch = true;
-          audioEl.play().catch(() => {});
+          safePlayAudio();
         }
       };
       if (audioEl.readyState >= 1 && audioEl.duration) {
@@ -878,9 +667,7 @@
       }
     }
 
-    audioEl.addEventListener("timeupdate", () => {
-      syncWordToAudioPosition(true);
-    });
+    audioEl.addEventListener("timeupdate", () => syncWordToAudioPosition(true));
 
     audioEl.addEventListener("ended", () => {
       stopWordSyncLoop();
@@ -903,32 +690,24 @@
       const editionsToTry = [qariEdition, "ar.alafasy"];
       for (const ed of editionsToTry) {
         try {
-          const res = await fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`);
-          const json = await res.json();
+          const resp = await fetchWithOfflineCache(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`, DATA_CACHE_NAME);
+          if (!resp) continue;
+          const json = await resp.json();
           const list = json?.data?.ayahs || [];
-          if (list.length > 0) {
-            return list;
-          }
+          if (list.length > 0) return list;
         } catch (e) {}
       }
       return [];
     }
 
     async function fetchTranslationEdition(langCode) {
-      const edMap = {
-        om: "om.rwwad",
-        am: "am.sadiq",
-        en: "en.sahih",
-        so: "so.abduh",
-        ar: "ar.muyassar"
-      };
+      const edMap = { om: "om.rwwad", am: "am.sadiq", en: "en.sahih", so: "so.abduh", ar: "ar.muyassar" };
       const ed = edMap[langCode] || "en.sahih";
       try {
-        const res = await fetch(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`);
-        const json = await res.json();
-        if (json?.code === 200 && Array.isArray(json?.data?.ayahs)) {
-          return json.data.ayahs;
-        }
+        const resp = await fetchWithOfflineCache(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`, DATA_CACHE_NAME);
+        if (!resp) return [];
+        const json = await resp.json();
+        if (json?.code === 200 && Array.isArray(json?.data?.ayahs)) return json.data.ayahs;
       } catch (e) {}
       return [];
     }
@@ -960,9 +739,7 @@
       stopWordSyncLoop();
       audioEl.pause();
       activeQari = qariEdition || "ar.alafasy";
-      try {
-        localStorage.setItem(QARI_STORAGE_KEY, activeQari);
-      } catch (e) {}
+      try { localStorage.setItem(QARI_STORAGE_KEY, activeQari); } catch (e) {}
       fetchJuzVerses(activeQari, true);
     }
 
