@@ -57,10 +57,14 @@
     .zoom-readout { font-size: 0.72rem; font-weight: 800; min-width: 38px; text-align: center; color: #0284c7; flex-shrink: 0; }
     body.dark-mode .zoom-readout { color: #38bdf8; }
 
-    .surah-tabs-strip { display: flex; flex-wrap: wrap; gap: 6px; }
-    .surah-tab-btn { border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; border-radius: 8px; padding: 5px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
-    body.dark-mode .surah-tab-btn { background: #102438; color: #e2e8f0; border-color: #284663; }
-    .surah-tab-btn.active { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+    .surah-menu-wrap { display:flex; flex-direction:column; gap:7px; margin-top:6px; }
+    .surah-menu-toggle { width:100%; background:#16a34a; color:white; border:1px solid #16a34a; border-radius:9px; padding:9px 12px; font-size:0.82rem; font-weight:900; cursor:pointer; }
+    .surah-tabs-strip { display:none; flex-wrap:wrap; gap:6px; padding:8px; border:1px solid #cbd5e1; border-radius:9px; background:#f8fafc; }
+    .surah-tabs-strip.open { display:flex; }
+    .surah-tab-btn { border:1px solid #cbd5e1; background:white; color:#1e293b; border-radius:8px; padding:7px 10px; font-size:0.74rem; font-weight:800; cursor:pointer; }
+    body.dark-mode .surah-tabs-strip { background:#0b1d2e; border-color:#284663; }
+    body.dark-mode .surah-tab-btn { background:#102438; color:#e2e8f0; border-color:#284663; }
+    .surah-tab-btn.active { background:#16a34a; color:white; border-color:#16a34a; }
 
     .live-status-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 800; color: #0284c7; }
     body.dark-mode .live-status-line { color: #38bdf8; }
@@ -248,7 +252,10 @@
           <button type="button" class="btn-sm btn-orange" onclick="resetZoom()">Reset</button>
         </div>
 
-        <div id="surahTabsStrip" class="surah-tabs-strip"></div>
+        <div class="surah-menu-wrap">
+          <button type="button" id="surahMenuToggle" class="surah-menu-toggle" onclick="toggleSurahMenu()" aria-expanded="false">Suuraalee Juz Kana ▾</button>
+          <div id="surahTabsStrip" class="surah-tabs-strip"></div>
+        </div>
       </div>
 
       <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
@@ -846,9 +853,22 @@
       return { groups: [...map.values()], flat };
     }
 
+    let surahMenuOpen = false;
+
+    function toggleSurahMenu() {
+      surahMenuOpen = !surahMenuOpen;
+      renderSurahTabs();
+    }
+
     function renderSurahTabs() {
       if (!surahTabsStripEl) return;
       surahTabsStripEl.innerHTML = "";
+      surahTabsStripEl.classList.toggle("open", surahMenuOpen);
+      const menuToggle = document.getElementById("surahMenuToggle");
+      if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", surahMenuOpen ? "true" : "false");
+        menuToggle.textContent = surahMenuOpen ? "Suuraalee Juz Kana ▴" : "Suuraalee Juz Kana ▾";
+      }
       surahGroups.forEach((g, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -856,6 +876,7 @@
         btn.textContent = `${g.surahNumber}. ${g.surahName}`;
         btn.addEventListener("click", () => {
           activeSurahGroupIdx = idx;
+          surahMenuOpen = false;
           renderSurahTabs();
           const firstEntry = g.entries?.[0];
           if (firstEntry) {
