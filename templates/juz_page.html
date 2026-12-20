@@ -110,10 +110,9 @@
       line-height: 2.85;
       font-weight: 700;
       color: #0f172a;
-      max-height: 370px;
+      max-height: 390px;
       overflow-y: auto;
-      padding: 8px 10px 20px;
-      scroll-behavior: smooth;
+      padding: 8px 10px 22px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.65);
     }
@@ -348,6 +347,19 @@
         .trim();
     }
 
+    function scrollElementIntoContainerIfNeeded(container, el) {
+      if (!container || !el) return;
+      const cRect = container.getBoundingClientRect();
+      const eRect = el.getBoundingClientRect();
+      const topPad = 24;
+      const bottomPad = 42;
+      if (eRect.top < cRect.top + topPad) {
+        container.scrollTop += (eRect.top - cRect.top - topPad);
+      } else if (eRect.bottom > cRect.bottom - bottomPad) {
+        container.scrollTop += (eRect.bottom - cRect.bottom + bottomPad);
+      }
+    }
+
     function buildAudioCandidatesForAyah(qariEdition, ayahObj) {
       const globalNum = ayahObj?.number || 0;
       const surahNum = ayahObj?.surah?.number || 0;
@@ -441,7 +453,7 @@
     function syncWordToAudioPosition() {
       if (currentIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
       const remaining = audioEl.duration - audioEl.currentTime;
-      const nearEnd = remaining <= 0.22;
+      const nearEnd = remaining <= 0.25;
       const group = surahGroups[activeSurahGroupIdx];
       const segEl = document.querySelector(`.ayah-segment[data-entry-idx="${currentIdx}"]`);
       const wordEls = segEl ? segEl.querySelectorAll(".q-word") : [];
@@ -617,7 +629,7 @@
           wordPointerBadgeEl.textContent = `Aayaa ${item.numberInSurah} • Jecha ${safeIdx + 1}/${words.length}: ${targetWord.textContent}`;
         }
         if (shouldScroll) {
-          targetWord.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+          scrollElementIntoContainerIfNeeded(mushafContinuousEl, targetWord);
         }
       }
     }
@@ -786,7 +798,7 @@
           updatePlayPauseLabel();
           if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
         }
-      }, 110);
+      }, 140);
     });
 
     async function fetchWithOfflineCache(url, cacheName) {
@@ -811,17 +823,43 @@
     }
 
     async function fetchArabicJuzWithAudio(qariEdition) {
-      const editionsToTry = [qariEdition, "ar.alafasy"];
-      for (const ed of editionsToTry) {
+      const textEditions = ["quran-uthmani", qariEdition, "ar.alafasy"];
+      let textList = [];
+      for (const ed of [...new Set(textEditions)]) {
         try {
           const resp = await fetchWithOfflineCache(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`, DATA_CACHE_NAME);
           if (!resp) continue;
           const json = await resp.json();
           const list = json?.data?.ayahs || [];
-          if (list.length > 0) return list;
+          if (list.length > 0) {
+            textList = list;
+            break;
+          }
         } catch (e) {}
       }
-      return [];
+
+      let audioList = [];
+      for (const ed of [...new Set([qariEdition, "ar.alafasy"])]) {
+        try {
+          const resp = await fetchWithOfflineCache(`https://api.alquran.cloud/v1/juz/${JUZ_NUM}/${ed}`, DATA_CACHE_NAME);
+          if (!resp) continue;
+          const json = await resp.json();
+          const list = json?.data?.ayahs || [];
+          if (list.length > 0) {
+            audioList = list;
+            break;
+          }
+        } catch (e) {}
+      }
+
+      if (textList.length > 0 && audioList.length === textList.length) {
+        return textList.map((tItem, idx) => ({
+          ...tItem,
+          audio: audioList[idx]?.audio || tItem.audio,
+          audioSecondary: audioList[idx]?.audioSecondary || tItem.audioSecondary
+        }));
+      }
+      return textList.length > 0 ? textList : audioList;
     }
 
     async function fetchTranslationEdition(langCode) {
