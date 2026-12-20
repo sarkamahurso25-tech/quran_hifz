@@ -295,6 +295,9 @@
     const mushafSurahLeftEl = document.getElementById("mushafSurahLeft");
     const mushafSurahBottomEl = document.getElementById("mushafSurahBottom");
 
+    const preloaderAudioEl = new Audio();
+    preloaderAudioEl.preload = "auto";
+
     const OROMO_KNOWN_TRANSLATIONS = {
       "1:1": "Maqaa Rabbii akkaan mararfataa fi rahmata godhaa ta'een jalqaba.",
       "1:2": "Faaruun hundi kan Rabbii (Allah) gooftaa aalama hundaa ta'eef haa ta'u,",
@@ -388,21 +391,31 @@
       return [...new Set(list.filter(Boolean))];
     }
 
-    function scheduleBackgroundCache(url) {
-      if (!url || !("caches" in window) || !navigator.onLine) return;
+    function warmUpNextAyah(nextIdx) {
+      const nextItem = flatEntries[nextIdx];
+      const nextSrc = nextItem?.audioCandidates?.[0];
+      if (!nextSrc) return;
+      try {
+        if (preloaderAudioEl.src !== nextSrc) {
+          preloaderAudioEl.src = nextSrc;
+          preloaderAudioEl.load();
+        }
+      } catch (e) {}
+
+      if (!("caches" in window) || !navigator.onLine) return;
       clearBgCacheTimer();
       bgCacheTimer = setTimeout(async () => {
         try {
           const cache = await caches.open(AUDIO_CACHE_NAME);
-          const existing = await cache.match(url);
+          const existing = await cache.match(nextSrc);
           if (!existing) {
-            const resp = await fetch(url);
+            const resp = await fetch(nextSrc);
             if (resp && resp.ok) {
-              await cache.put(url, resp.clone());
+              await cache.put(nextSrc, resp.clone());
             }
           }
         } catch (e) {}
-      }, 400);
+      }, 250);
     }
 
     function applyZoom(val) {
@@ -509,8 +522,10 @@
       }
 
       const primarySrc = activeAudioCandidates[0];
-      audioEl.src = primarySrc;
-      audioEl.load();
+      if (audioEl.src !== primarySrc) {
+        audioEl.src = primarySrc;
+        audioEl.load();
+      }
 
       if (shouldPlay) {
         safePlayAudio();
@@ -521,7 +536,9 @@
         audioEl.addEventListener("canplay", onReady, { once: true });
       }
 
-      scheduleBackgroundCache(primarySrc);
+      if (currentGlobalIdx + 1 < flatEntries.length) {
+        warmUpNextAyah(currentGlobalIdx + 1);
+      }
     }
 
     audioEl.addEventListener("error", () => {
@@ -543,7 +560,6 @@
             }
           }, { once: true });
         }
-        scheduleBackgroundCache(nextCandidate);
       } else {
         isAdvancingNext = false;
       }
