@@ -253,7 +253,7 @@
         </div>
 
         <div class="surah-menu-wrap">
-          <button type="button" id="surahMenuToggle" class="surah-menu-toggle" onclick="toggleSurahMenu()" aria-expanded="false">Suuraalee Juz Kana ▾</button>
+          <button type="button" id="surahMenuToggle" class="surah-menu-toggle" onclick="toggleSurahMenu()" aria-expanded="false">{{ t.surahs_in_juz }} ▾</button>
           <div id="surahTabsStrip" class="surah-tabs-strip"></div>
         </div>
       </div>
@@ -867,7 +867,7 @@
       const menuToggle = document.getElementById("surahMenuToggle");
       if (menuToggle) {
         menuToggle.setAttribute("aria-expanded", surahMenuOpen ? "true" : "false");
-        menuToggle.textContent = surahMenuOpen ? "Suuraalee Juz Kana ▴" : "Suuraalee Juz Kana ▾";
+        menuToggle.textContent = {{ t.surahs_in_juz | tojson }} + (surahMenuOpen ? " ▴" : " ▾");
       }
       surahGroups.forEach((g, idx) => {
         const btn = document.createElement("button");
