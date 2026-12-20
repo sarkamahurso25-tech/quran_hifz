@@ -295,9 +295,6 @@
     const mushafSurahLeftEl = document.getElementById("mushafSurahLeft");
     const mushafSurahBottomEl = document.getElementById("mushafSurahBottom");
 
-    const preloaderAudioEl = new Audio();
-    preloaderAudioEl.preload = "auto";
-
     const OROMO_KNOWN_TRANSLATIONS = {
       "1:1": "Maqaa Rabbii akkaan mararfataa fi rahmata godhaa ta'een jalqaba.",
       "1:2": "Faaruun hundi kan Rabbii (Allah) gooftaa aalama hundaa ta'eef haa ta'u,",
@@ -321,15 +318,50 @@
     let activeQari = "ar.alafasy";
     let activeAudioCandidates = [];
     let activeAudioCandidateIdx = 0;
-    let autoPlayAfterSourceSwitch = false;
-    let isAdvancingNext = false;
-    let bgCacheTimer = null;
-    let loadSeqToken = 0;
+    let isPlayingActive = false;
+    let usingWebAudioGapless = false;
+    let audioCtx = null;
+    let activeSourceNode = null;
+    let webAudioStartCtxTime = 0;
+    let webAudioOffsetSec = 0;
+    let webAudioDurationSec = 0;
+    let rafId = null;
+    const decodedBufferCache = new Map();
+    const decodingInFlight = new Map();
 
-    function clearBgCacheTimer() {
-      if (bgCacheTimer) {
-        clearTimeout(bgCacheTimer);
-        bgCacheTimer = null;
+    function getAudioCtx() {
+      if (audioCtx) return audioCtx;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtx = new Ctx();
+      return audioCtx;
+    }
+
+    async function ensureAudioCtxRunning() {
+      const ctx = getAudioCtx();
+      if (!ctx) return null;
+      if (ctx.state === "suspended") {
+        try { await ctx.resume(); } catch (e) {}
+      }
+      return ctx.state === "running" ? ctx : null;
+    }
+
+    function stopRafLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function stopWebAudioSource() {
+      stopRafLoop();
+      if (activeSourceNode) {
+        try {
+          activeSourceNode.onended = null;
+          activeSourceNode.stop();
+          activeSourceNode.disconnect();
+        } catch (e) {}
+        activeSourceNode = null;
       }
     }
 
@@ -391,31 +423,55 @@
       return [...new Set(list.filter(Boolean))];
     }
 
-    function warmUpNextAyah(nextIdx) {
-      const nextItem = flatEntries[nextIdx];
-      const nextSrc = nextItem?.audioCandidates?.[0];
-      if (!nextSrc) return;
-      try {
-        if (preloaderAudioEl.src !== nextSrc) {
-          preloaderAudioEl.src = nextSrc;
-          preloaderAudioEl.load();
-        }
-      } catch (e) {}
+    async function decodeAyahBuffer(gIdx) {
+      const item = flatEntries[gIdx];
+      if (!item || !item.audioCandidates?.length) return null;
+      const cacheKey = `${activeQari}:${gIdx}`;
+      if (decodedBufferCache.has(cacheKey)) return decodedBufferCache.get(cacheKey);
+      if (decodingInFlight.has(cacheKey)) return decodingInFlight.get(cacheKey);
 
-      if (!("caches" in window) || !navigator.onLine) return;
-      clearBgCacheTimer();
-      bgCacheTimer = setTimeout(async () => {
-        try {
-          const cache = await caches.open(AUDIO_CACHE_NAME);
-          const existing = await cache.match(nextSrc);
-          if (!existing) {
-            const resp = await fetch(nextSrc);
-            if (resp && resp.ok) {
-              await cache.put(nextSrc, resp.clone());
+      const task = (async () => {
+        const ctx = getAudioCtx();
+        if (!ctx) return null;
+        for (const url of item.audioCandidates) {
+          try {
+            let resp = null;
+            if ("caches" in window) {
+              const cache = await caches.open(AUDIO_CACHE_NAME);
+              resp = await cache.match(url);
             }
-          }
-        } catch (e) {}
-      }, 250);
+            if (!resp && navigator.onLine) {
+              const netResp = await fetch(url);
+              if (netResp && netResp.ok) {
+                if ("caches" in window) {
+                  caches.open(AUDIO_CACHE_NAME).then(c => c.put(url, netResp.clone())).catch(() => {});
+                }
+                resp = netResp;
+              }
+            }
+            if (!resp) continue;
+            const arrBuf = await resp.arrayBuffer();
+            const audioBuf = await ctx.decodeAudioData(arrBuf.slice(0));
+            decodedBufferCache.set(cacheKey, audioBuf);
+            return audioBuf;
+          } catch (e) {}
+        }
+        return null;
+      })();
+
+      decodingInFlight.set(cacheKey, task);
+      const res = await task;
+      decodingInFlight.delete(cacheKey);
+      return res;
+    }
+
+    function prefetchAheadBuffers(fromIdx) {
+      for (let k = 1; k <= 3; k++) {
+        const idx = fromIdx + k;
+        if (idx < flatEntries.length) {
+          decodeAyahBuffer(idx).catch(() => {});
+        }
+      }
     }
 
     function applyZoom(val) {
@@ -430,7 +486,7 @@
 
     function updatePlayPauseLabel() {
       if (!playPauseBtnEl) return;
-      if (!audioEl.paused) {
+      if (isPlayingActive || !audioEl.paused) {
         playPauseBtnEl.textContent = "❚❚ Pause";
         playPauseBtnEl.classList.remove("btn-green");
         playPauseBtnEl.classList.add("btn-orange");
@@ -441,67 +497,192 @@
       }
     }
 
-    function syncWordToAudioPosition() {
-      if (currentGlobalIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
-      const item = flatEntries[currentGlobalIdx];
+    function syncWordByRatio(globalIdx, ratio) {
+      const item = flatEntries[globalIdx];
       if (!item) return;
-
-      const segEl = document.querySelector(`.ayah-segment[data-global-idx="${currentGlobalIdx}"]`);
+      const segEl = document.querySelector(`.ayah-segment[data-global-idx="${globalIdx}"]`);
       const wordEls = segEl ? segEl.querySelectorAll(".q-word") : [];
       const wordCount = wordEls.length || 1;
-      const progress = Math.max(0, Math.min(0.9999, audioEl.currentTime / audioEl.duration));
-      const wIdx = Math.min(wordCount - 1, Math.floor(progress * wordCount));
+      const clamped = Math.max(0, Math.min(0.9999, ratio));
+      const wIdx = Math.min(wordCount - 1, Math.floor(clamped * wordCount));
 
       if (transMovingLineEl) {
         const pct = Math.max(8, Math.min(92, Math.round((wIdx / Math.max(1, wordCount - 1)) * 84 + 8)));
         transMovingLineEl.style.setProperty("--trans-pointer-x", `${pct}%`);
       }
-      highlightWord(currentGlobalIdx, wIdx);
+      highlightWord(globalIdx, wIdx);
     }
 
-    function safePlayAudio() {
-      audioEl.volume = 1.0;
-      audioEl.playbackRate = 1.0;
-      const p = audioEl.play();
-      if (p && typeof p.catch === "function") {
-        p.catch((err) => {
-          if (err && err.name === "AbortError") return;
-          isAdvancingNext = false;
-        });
+    function startWebAudioProgressLoop(gIdx) {
+      stopRafLoop();
+      const tick = () => {
+        if (!usingWebAudioGapless || !isPlayingActive || !audioCtx) return;
+        const elapsed = webAudioOffsetSec + Math.max(0, audioCtx.currentTime - webAudioStartCtxTime);
+        if (webAudioDurationSec > 0) {
+          syncWordByRatio(gIdx, elapsed / webAudioDurationSec);
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    async function playGaplessBufferAt(gIdx, ratio = 0) {
+      const ctx = await ensureAudioCtxRunning();
+      if (!ctx) return false;
+      const buf = await decodeAyahBuffer(gIdx);
+      if (!buf) return false;
+
+      stopWebAudioSource();
+      audioEl.pause();
+      usingWebAudioGapless = true;
+      isPlayingActive = true;
+      currentGlobalIdx = gIdx;
+
+      const grpIdx = surahGroups.findIndex(g => g.surahNumber === flatEntries[gIdx]?.surahNumber);
+      if (grpIdx >= 0 && grpIdx !== activeSurahGroupIdx) {
+        activeSurahGroupIdx = grpIdx;
+        renderSurahTabs();
+      }
+      updateTranslationPanel(gIdx);
+      updatePlayPauseLabel();
+
+      webAudioDurationSec = buf.duration || 1;
+      webAudioOffsetSec = Math.max(0, Math.min(Math.max(0, webAudioDurationSec - 0.05), ratio * webAudioDurationSec));
+      webAudioStartCtxTime = ctx.currentTime;
+
+      const srcNode = ctx.createBufferSource();
+      srcNode.buffer = buf;
+      srcNode.connect(ctx.destination);
+
+      srcNode.onended = () => {
+        if (!usingWebAudioGapless || !isPlayingActive) return;
+        const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
+        if (shouldAutoNext && gIdx + 1 < flatEntries.length) {
+          playGaplessBufferAt(gIdx + 1, 0).then((ok) => {
+            if (!ok) fallbackPlayHtmlAudio(gIdx + 1, true, 0);
+          });
+        } else {
+          stopPlayback();
+        }
+      };
+
+      activeSourceNode = srcNode;
+      srcNode.start(0, webAudioOffsetSec);
+      syncWordByRatio(gIdx, webAudioOffsetSec / webAudioDurationSec);
+      startWebAudioProgressLoop(gIdx);
+      prefetchAheadBuffers(gIdx);
+      return true;
+    }
+
+    function fallbackPlayHtmlAudio(gIdx, shouldPlay = true, ratio = 0) {
+      usingWebAudioGapless = false;
+      stopWebAudioSource();
+      const item = flatEntries[gIdx];
+      if (!item) return;
+
+      currentGlobalIdx = gIdx;
+      const grpIdx = surahGroups.findIndex(g => g.surahNumber === item.surahNumber);
+      if (grpIdx >= 0 && grpIdx !== activeSurahGroupIdx) {
+        activeSurahGroupIdx = grpIdx;
+        renderSurahTabs();
+      }
+      updateTranslationPanel(gIdx);
+      highlightWord(gIdx, 0);
+
+      activeAudioCandidates = item.audioCandidates || [];
+      activeAudioCandidateIdx = 0;
+      const primarySrc = activeAudioCandidates[0];
+      if (!primarySrc) return;
+
+      audioEl.src = primarySrc;
+      audioEl.load();
+      isPlayingActive = Boolean(shouldPlay);
+      updatePlayPauseLabel();
+
+      const afterMeta = () => {
+        if (ratio > 0 && audioEl.duration && isFinite(audioEl.duration)) {
+          audioEl.currentTime = Math.max(0, Math.min(audioEl.duration - 0.1, ratio * audioEl.duration));
+        }
+        if (shouldPlay) {
+          audioEl.play().catch(() => {});
+        }
+      };
+
+      if (audioEl.readyState >= 1) {
+        afterMeta();
+      } else {
+        audioEl.addEventListener("loadedmetadata", afterMeta, { once: true });
+      }
+      prefetchAheadBuffers(gIdx);
+    }
+
+    async function selectAndPlayGlobal(gIdx, shouldPlay = true, ratio = 0) {
+      if (gIdx < 0 || gIdx >= flatEntries.length) return;
+      currentGlobalIdx = gIdx;
+      const grpIdx = surahGroups.findIndex(g => g.surahNumber === flatEntries[gIdx]?.surahNumber);
+      if (grpIdx >= 0 && grpIdx !== activeSurahGroupIdx) {
+        activeSurahGroupIdx = grpIdx;
+        renderSurahTabs();
+      }
+      updateTranslationPanel(gIdx);
+      highlightWord(gIdx, 0);
+
+      if (!shouldPlay) {
+        stopPlayback();
+        return;
+      }
+
+      const ok = await playGaplessBufferAt(gIdx, ratio);
+      if (!ok) {
+        fallbackPlayHtmlAudio(gIdx, true, ratio);
       }
     }
 
-    function togglePlayPause() {
+    async function togglePlayPause() {
       if (!flatEntries.length) return;
       if (autoNextCheckboxEl && !autoNextCheckboxEl.checked) {
         autoNextCheckboxEl.checked = true;
       }
-      isAdvancingNext = false;
-      if (!audioEl.src) {
-        selectAndPlayGlobal(Math.max(0, currentGlobalIdx), true, 0);
+      const targetIdx = Math.max(0, currentGlobalIdx);
+
+      if (isPlayingActive || !audioEl.paused) {
+        if (usingWebAudioGapless && audioCtx) {
+          const elapsed = webAudioOffsetSec + Math.max(0, audioCtx.currentTime - webAudioStartCtxTime);
+          webAudioOffsetSec = Math.min(webAudioDurationSec, elapsed);
+          isPlayingActive = false;
+          stopWebAudioSource();
+          updatePlayPauseLabel();
+          return;
+        }
+        isPlayingActive = false;
+        audioEl.pause();
+        updatePlayPauseLabel();
         return;
       }
-      if (audioEl.paused) {
-        autoPlayAfterSourceSwitch = true;
-        safePlayAudio();
-      } else {
-        autoPlayAfterSourceSwitch = false;
-        audioEl.pause();
+
+      if (usingWebAudioGapless && webAudioOffsetSec > 0 && webAudioOffsetSec < webAudioDurationSec) {
+        const ratio = webAudioOffsetSec / webAudioDurationSec;
+        const ok = await playGaplessBufferAt(targetIdx, ratio);
+        if (ok) return;
+      }
+
+      const ok = await playGaplessBufferAt(targetIdx, 0);
+      if (!ok) {
+        fallbackPlayHtmlAudio(targetIdx, true, 0);
       }
     }
 
     function playAllContinuous() {
       if (!flatEntries.length) return;
       if (autoNextCheckboxEl) autoNextCheckboxEl.checked = true;
-      isAdvancingNext = false;
       selectAndPlayGlobal(0, true, 0);
     }
 
     function stopPlayback() {
-      clearBgCacheTimer();
-      loadSeqToken += 1;
-      autoPlayAfterSourceSwitch = false;
-      isAdvancingNext = false;
+      usingWebAudioGapless = false;
+      isPlayingActive = false;
+      webAudioOffsetSec = 0;
+      stopWebAudioSource();
       audioEl.pause();
       audioEl.currentTime = 0;
       clearWordHighlight();
@@ -509,75 +690,31 @@
       if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Jecha: —";
     }
 
-    function loadAudioForEntry(item, shouldPlay) {
-      clearBgCacheTimer();
-      const myToken = ++loadSeqToken;
-      activeAudioCandidates = item.audioCandidates || [];
-      activeAudioCandidateIdx = 0;
-      autoPlayAfterSourceSwitch = Boolean(shouldPlay);
-
-      if (!activeAudioCandidates.length) {
-        isAdvancingNext = false;
-        return;
-      }
-
-      const primarySrc = activeAudioCandidates[0];
-      if (audioEl.src !== primarySrc) {
-        audioEl.src = primarySrc;
-        audioEl.load();
-      }
-
-      if (shouldPlay) {
-        safePlayAudio();
-        const onReady = () => {
-          if (myToken !== loadSeqToken || !autoPlayAfterSourceSwitch) return;
-          if (audioEl.paused) safePlayAudio();
-        };
-        audioEl.addEventListener("canplay", onReady, { once: true });
-      }
-
-      if (currentGlobalIdx + 1 < flatEntries.length) {
-        warmUpNextAyah(currentGlobalIdx + 1);
-      }
-    }
-
     audioEl.addEventListener("error", () => {
-      if (!audioEl.getAttribute("src")) {
-        isAdvancingNext = false;
-        return;
-      }
       if (activeAudioCandidateIdx + 1 < activeAudioCandidates.length) {
         activeAudioCandidateIdx += 1;
-        const nextCandidate = activeAudioCandidates[activeAudioCandidateIdx];
-        const myToken = ++loadSeqToken;
-        audioEl.src = nextCandidate;
+        audioEl.src = activeAudioCandidates[activeAudioCandidateIdx];
         audioEl.load();
-        if (autoPlayAfterSourceSwitch) {
-          safePlayAudio();
-          audioEl.addEventListener("canplay", () => {
-            if (myToken === loadSeqToken && autoPlayAfterSourceSwitch && audioEl.paused) {
-              safePlayAudio();
-            }
-          }, { once: true });
-        }
-      } else {
-        isAdvancingNext = false;
+        if (isPlayingActive) audioEl.play().catch(() => {});
       }
     });
 
-    audioEl.addEventListener("play", () => {
-      isAdvancingNext = false;
-      updatePlayPauseLabel();
+    audioEl.addEventListener("timeupdate", () => {
+      if (usingWebAudioGapless) return;
+      if (currentGlobalIdx < 0 || !audioEl.duration || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      syncWordByRatio(currentGlobalIdx, audioEl.currentTime / audioEl.duration);
     });
-    audioEl.addEventListener("playing", () => {
-      isAdvancingNext = false;
-      updatePlayPauseLabel();
-    });
-    audioEl.addEventListener("pause", () => {
-      updatePlayPauseLabel();
-    });
-    audioEl.addEventListener("seeked", () => {
-      syncWordToAudioPosition();
+
+    audioEl.addEventListener("ended", () => {
+      if (usingWebAudioGapless) return;
+      const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
+      if (shouldAutoNext && currentGlobalIdx + 1 < flatEntries.length) {
+        playGaplessBufferAt(currentGlobalIdx + 1, 0).then((ok) => {
+          if (!ok) fallbackPlayHtmlAudio(currentGlobalIdx + 1, true, 0);
+        });
+      } else {
+        stopPlayback();
+      }
     });
 
     function clearWordHighlight() {
@@ -690,7 +827,7 @@
           if (firstEntry) {
             const segEl = document.querySelector(`.ayah-segment[data-global-idx="${firstEntry.globalIdx}"]`);
             if (segEl) scrollAyahIntoViewIfNeeded(segEl);
-            selectAndPlayGlobal(firstEntry.globalIdx, !audioEl.paused, 0);
+            selectAndPlayGlobal(firstEntry.globalIdx, isPlayingActive || !audioEl.paused, 0);
           }
         });
         surahTabsStripEl.appendChild(btn);
@@ -734,71 +871,15 @@
       });
 
       const safeIdx = Math.max(0, Math.min(flatEntries.length - 1, startGlobalIdx));
-      loadGlobalEntry(safeIdx, autoPlay);
-    }
+      currentGlobalIdx = safeIdx;
+      updateTranslationPanel(safeIdx);
+      highlightWord(safeIdx, 0);
+      prefetchAheadBuffers(safeIdx);
 
-    function loadGlobalEntry(gIdx, autoPlay = true) {
-      if (gIdx < 0 || gIdx >= flatEntries.length) {
-        isAdvancingNext = false;
-        return;
-      }
-
-      const wasPlaying = !audioEl.paused;
-      const shouldPlayNow = autoPlay || wasPlaying;
-      currentGlobalIdx = gIdx;
-      const item = flatEntries[gIdx];
-
-      const grpIdx = surahGroups.findIndex(g => g.surahNumber === item.surahNumber);
-      if (grpIdx >= 0 && grpIdx !== activeSurahGroupIdx) {
-        activeSurahGroupIdx = grpIdx;
-        renderSurahTabs();
-      }
-
-      updateTranslationPanel(gIdx);
-      loadAudioForEntry(item, shouldPlayNow);
-      highlightWord(gIdx, 0);
-      updatePlayPauseLabel();
-    }
-
-    function selectAndPlayGlobal(gIdx, shouldPlay = true, ratio = 0) {
-      isAdvancingNext = false;
-      loadGlobalEntry(gIdx, false);
-      const runSeek = () => {
-        if (audioEl.duration && isFinite(audioEl.duration)) {
-          audioEl.currentTime = Math.max(0, Math.min(audioEl.duration - 0.1, ratio * audioEl.duration));
-        }
-        const wordCount = document.querySelector(`.ayah-segment[data-global-idx="${gIdx}"]`)?.querySelectorAll(".q-word").length || 1;
-        highlightWord(gIdx, Math.floor(ratio * wordCount));
-        if (shouldPlay) {
-          autoPlayAfterSourceSwitch = true;
-          safePlayAudio();
-        }
-      };
-      if (audioEl.readyState >= 1 && audioEl.duration) {
-        runSeek();
-      } else {
-        audioEl.addEventListener("loadedmetadata", runSeek, { once: true });
+      if (autoPlay) {
+        selectAndPlayGlobal(safeIdx, true, 0);
       }
     }
-
-    audioEl.addEventListener("timeupdate", () => syncWordToAudioPosition());
-
-    audioEl.addEventListener("ended", () => {
-      if (isAdvancingNext) return;
-      isAdvancingNext = true;
-
-      const shouldAutoNext = autoNextCheckboxEl ? autoNextCheckboxEl.checked : true;
-
-      if (!shouldAutoNext || currentGlobalIdx + 1 >= flatEntries.length) {
-        isAdvancingNext = false;
-        clearWordHighlight();
-        updatePlayPauseLabel();
-        if (wordPointerBadgeEl) wordPointerBadgeEl.textContent = "Xumurameera ✓";
-        return;
-      }
-
-      loadGlobalEntry(currentGlobalIdx + 1, true);
-    });
 
     async function fetchWithOfflineCache(url, cacheName) {
       if ("caches" in window) {
@@ -875,7 +956,7 @@
 
     async function fetchJuzVerses(qariEdition = activeQari, preservePosition = false) {
       const keepGlobalIdx = preservePosition && currentGlobalIdx >= 0 ? currentGlobalIdx : 0;
-      const shouldResume = preservePosition && !audioEl.paused;
+      const shouldResume = preservePosition && (isPlayingActive || !audioEl.paused);
 
       try {
         const [arAyahs, trAyahs] = await Promise.all([
@@ -885,6 +966,8 @@
         const built = buildSurahGroupsAndFlat(arAyahs, trAyahs, qariEdition);
         surahGroups = built.groups;
         flatEntries = built.flat;
+        decodedBufferCache.clear();
+        decodingInFlight.clear();
 
         if (flatEntries.length > 0) {
           const safeIdx = Math.min(keepGlobalIdx, Math.max(0, flatEntries.length - 1));
@@ -896,10 +979,7 @@
     }
 
     function changeQari(qariEdition) {
-      clearBgCacheTimer();
-      loadSeqToken += 1;
-      isAdvancingNext = false;
-      audioEl.pause();
+      stopPlayback();
       activeQari = qariEdition || "ar.alafasy";
       try { localStorage.setItem(QARI_STORAGE_KEY, activeQari); } catch (e) {}
       fetchJuzVerses(activeQari, true);
